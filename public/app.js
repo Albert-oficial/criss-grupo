@@ -102,3 +102,29 @@ document.getElementById("mobileView").addEventListener("click", () => {
 document.getElementById("year").textContent = new Date().getFullYear();
 
 load();
+// Chat web integrado con SHIRLEY AI (la clave nunca se expone al navegador).
+(() => {
+  const launch = document.getElementById("shirleyChatLaunch");
+  const panel = document.getElementById("shirleyChat");
+  const close = document.getElementById("shirleyChatClose");
+  const form = document.getElementById("shirleyChatForm");
+  const input = document.getElementById("shirleyChatInput");
+  const messages = document.getElementById("shirleyChatMessages");
+  if (!launch || !panel || !form) return;
+  let sessionId = localStorage.getItem("ac_shirley_session");
+  if (!sessionId) { sessionId = (crypto.randomUUID ? crypto.randomUUID() : `web-${Date.now()}-${Math.random().toString(36).slice(2)}`); localStorage.setItem("ac_shirley_session", sessionId); }
+  const add = (text, who) => { const el = document.createElement("div"); el.className = `chat-bubble ${who === "user" ? "user-bubble" : "shirley-bubble"}`; el.textContent = text; messages.appendChild(el); messages.scrollTop = messages.scrollHeight; return el; };
+  launch.addEventListener("click", () => { panel.hidden = false; launch.hidden = true; input.focus(); });
+  close.addEventListener("click", () => { panel.hidden = true; launch.hidden = false; });
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault(); const message = input.value.trim(); if (!message) return;
+    add(message, "user"); input.value = ""; input.disabled = true;
+    const typing = document.createElement("div"); typing.className = "chat-typing"; typing.textContent = "Shirley está escribiendo…"; messages.appendChild(typing); messages.scrollTop = messages.scrollHeight;
+    try {
+      const response = await fetch("/api/shirley/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message, sessionId }) });
+      const data = await response.json(); if (!response.ok) throw new Error(data.error || "No pude responder en este momento.");
+      add(data.reply || "No recibí una respuesta. Inténtalo otra vez.", "shirley");
+    } catch (error) { add(error.message || "No pude conectar con Shirley. Inténtalo más tarde.", "shirley"); }
+    finally { typing.remove(); input.disabled = false; input.focus(); }
+  });
+})();
