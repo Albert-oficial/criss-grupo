@@ -1,7 +1,7 @@
 {
-  "name": "Shirley-ai",
-  "version": "3.8.3",
-  "description": "SHIRLEY AI - Asistente inteligente de WhatsApp con voz femenina",
+  "name": "shirley-ai",
+  "version": "3.8.4",
+  "description": "SHIRLEY AI - Asistente inteligente de WhatsApp",
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
