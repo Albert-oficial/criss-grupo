@@ -24,3 +24,16 @@
 /* Bloque comercial: servicios de ALBERT CODE y SHIRLEY AI */
 .bot-services-band{padding:58px 0 64px;background:linear-gradient(180deg,#0b0612,#10091a);border-top:1px solid #572276;border-bottom:1px solid #572276;text-align:center}.bot-services-band h2{font:800 clamp(28px,4vw,42px)/1.15 Manrope;margin:10px 0 28px}.bot-services-band h2 em{font-style:normal;color:#ae55ff;text-shadow:0 0 22px #9700ff55}.bot-service-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;text-align:left}.bot-service-grid article{padding:23px;border:1px solid #69318b;border-radius:18px;background:linear-gradient(145deg,#171020,#0c0812);box-shadow:0 0 18px #8500ff14}.bot-service-grid article>span{font-size:11px;letter-spacing:1.5px;color:#bd79f4;font-weight:800}.bot-service-grid h3{font:800 19px Manrope;margin:12px 0 8px}.bot-service-grid p{font-size:13px;line-height:1.6;color:#c9bfd2;min-height:62px}.bot-service-grid a{display:inline-block;margin-top:12px;color:#d5a5ff;font-size:13px;font-weight:800}.bot-service-grid article:hover{border-color:#b04cff;box-shadow:0 0 24px #9500ff28}
 @media(max-width:760px){.bot-services-band{padding:42px 0}.bot-service-grid{grid-template-columns:1fr}.bot-service-grid p{min-height:0}}
+
+
+/* Identidad visual renovada de SHIRLEY AI */
+.shirley-mini-logo{width:104px;height:112px;object-fit:contain;border-radius:18px;background:radial-gradient(ellipse at 50% 45%,#29104c,#090610 72%);border:1px solid #7436a8;box-shadow:0 0 22px #9d38ff35;filter:drop-shadow(0 0 9px #a13cff55)}
+.shirley-orbit{width:min(100%,310px);height:310px;margin:0 auto 22px;border-radius:28px;overflow:hidden;position:relative;background:radial-gradient(ellipse at 50% 45%,#30205f 0%,#120b22 58%,#08050e 100%);border:1px solid #9c5be2;box-shadow:0 0 35px #8b36ff38,inset 0 0 35px #7a2ed222}
+.shirley-orbit:before{content:"";position:absolute;inset:10px;border:1px solid #c58cff55;border-radius:21px;pointer-events:none;z-index:1}
+.shirley-orbit img{width:100%;height:100%;object-fit:contain;object-position:center 42%;filter:drop-shadow(0 0 18px #9c43ff65);transform:scale(1.08)}
+.shirley-brand-panel{background:radial-gradient(ellipse at 50% 10%,#302052 0%,#151022 45%,#0b0812 100%);border-color:#8b50c4;box-shadow:0 0 34px #8c35e52a,inset 0 1px #ffffff12}
+.shirley-brand-panel h2{text-shadow:0 0 22px #a64aff55}
+.shirley-chat-head img{width:48px;height:48px;object-fit:contain;border-radius:50%;background:#160d29;border:1px solid #7543a5}
+.shirley-chat-launch img{width:44px;height:44px;object-fit:contain;background:#140b25;border:1px solid #9b5bff;border-radius:50%}
+.bot-card{align-items:center}
+@media(max-width:760px){.shirley-orbit{width:min(100%,270px);height:270px}.shirley-mini-logo{width:78px;height:88px}}
