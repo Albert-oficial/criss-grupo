@@ -19,6 +19,8 @@ Proyecto inicial Node.js + Express listo para publicar en Render.
 - Portada opcional, precio, descripción y categoría.
 - Ocultar, publicar y eliminar productos.
 - Enlaces configurables a WhatsApp, canal y grupo.
+- Sección de promoción de SHIRLEY AI con sus características y un chat web integrado.
+- El chat de la página consulta a la IA del bot mediante una API privada entre servidores; no abre WhatsApp ni expone el número del bot.
 
 ## Ejecutar localmente
 1. Instala Node.js 20 o superior.
@@ -33,7 +35,9 @@ Proyecto inicial Node.js + Express listo para publicar en Render.
 - `WHATSAPP_NUMBER`: número internacional solo con dígitos, incluyendo código de país. Para Perú comienza con 51. No pongas `+`.
 - `CHANNEL_URL`: enlace de invitación del canal de WhatsApp.
 - `GROUP_URL`: enlace de invitación del grupo.
-- `SITE_URL`: reservado para futuras integraciones.
+- `SITE_URL`: dirección pública de esta página.
+- `SHIRLEY_BOT_URL`: URL base del servicio Render donde está desplegada SHIRLEY AI, por ejemplo `https://tu-bot.onrender.com` (sin `/` al final).
+- `SHIRLEY_WEB_API_KEY`: secreto compartido entre ALBERT CODE y SHIRLEY AI. Debe ser exactamente el mismo en ambos servicios.
 
 No compartas `ADMIN_PASSWORD` ni `SESSION_SECRET`.
 
@@ -45,7 +49,8 @@ No compartas `ADMIN_PASSWORD` ni `SESSION_SECRET`.
 5. Añade `ADMIN_PASSWORD` y `SESSION_SECRET` en Environment.
 6. Añade `WHATSAPP_NUMBER`, `CHANNEL_URL` y `GROUP_URL` cuando tengas los enlaces.
 7. Añade un Persistent Disk montado en `/opt/render/project/src/storage`. Si utilizas el `render.yaml`, revisa el plan y el disco al crear el servicio.
-8. Abre `https://TU-SERVICIO.onrender.com/admin.html` para iniciar sesión.
+8. Para conectar el chat web, sigue `INTEGRACION_SHIRLEY_AI/README.md` y configura `SHIRLEY_BOT_URL` y `SHIRLEY_WEB_API_KEY` en este servicio.
+9. Abre `https://TU-SERVICIO.onrender.com/admin.html` para iniciar sesión.
 
 ## Cómo subir proyectos
 - Un único HTML: sube el archivo `.html`; se guardará como `index.html`.
@@ -61,3 +66,14 @@ No compartas `ADMIN_PASSWORD` ni `SESSION_SECRET`.
 - Este starter no inspecciona ni elimina scripts maliciosos de los HTML subidos. Publica únicamente proyectos que hayas creado o revisado.
 - El almacenamiento de archivos en Render necesita un disco persistente. Sin él, los archivos pueden perderse en despliegues/reinicios.
 - Para un emprendimiento con ventas reales conviene añadir base de datos, backups y pagos antes de aceptar pedidos a escala.
+
+
+## Conexión con SHIRLEY AI
+
+El chat web consulta el servicio existente de SHIRLEY AI. Configura en Render de ALBERT CODE:
+- `SHIRLEY_BOT_URL`: URL base del servicio Render de SHIRLEY AI, sin barra final.
+- `SHIRLEY_WEB_API_KEY`: secreto compartido con el servicio de SHIRLEY AI.
+
+En Render de SHIRLEY AI configura la misma variable `SHIRLEY_WEB_API_KEY`. El servidor de ALBERT CODE envía el catálogo publicado y el enlace `CHANNEL_URL` en cada consulta, por lo que SHIRLEY puede recomendar productos vigentes. Nunca pongas la clave en archivos de `public/` ni la subas a GitHub.
+
+El ZIP incluye el archivo actualizado del bot en `SHIRLEY_AI_ACTUALIZADO/index.js`. Reemplaza el `index.js` del repositorio del bot solo después de guardar una copia de seguridad. Se conserva el flujo Baileys y las funciones existentes; se añade un endpoint privado `/api/web-chat`.

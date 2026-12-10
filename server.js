@@ -124,6 +124,32 @@ app.get("/api/config", (req, res) => {
   });
 });
 
+const chatRateLimits = new Map();
+app.post("/api/shirley/chat", async (req, res) => {
+  const now = Date.now(); const key = req.ip || "unknown";
+  const recent = (chatRateLimits.get(key) || []).filter(t => now - t < 60_000);
+  if (recent.length >= 12) return res.status(429).json({ error: "Has enviado varias consultas seguidas. Espera un minuto y vuelve a intentarlo." });
+  recent.push(now); chatRateLimits.set(key, recent);
+  const message = String(req.body.message || "").trim().slice(0, 1200);
+  const sessionId = String(req.body.sessionId || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 70);
+  if (!message || !sessionId) return res.status(400).json({ error: "Escribe tu consulta para continuar." });
+  const botUrl = String(process.env.SHIRLEY_BOT_URL || "").replace(/\/$/, "");
+  const apiKey = process.env.SHIRLEY_WEB_API_KEY || "";
+  if (!botUrl || !apiKey) return res.status(503).json({ error: "El chat de Shirley todavía no está conectado. Puedes volver a intentarlo más tarde." });
+  try {
+    const upstream = await fetch(`${botUrl}/api/web-chat`, {
+      method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${apiKey}` },
+      body: JSON.stringify({ message, sessionId, catalog: readCatalog().filter(p => p.published !== false).slice(0, 30).map(p => ({ title: p.title, description: p.description, category: p.category, price: p.price, demo: p.demo })), channelUrl: process.env.CHANNEL_URL || "" }), signal: AbortSignal.timeout(25_000)
+    });
+    const data = await upstream.json().catch(() => ({}));
+    if (!upstream.ok) return res.status(upstream.status >= 500 ? 502 : upstream.status).json({ error: data.error || "Shirley no pudo responder en este momento." });
+    res.json({ reply: String(data.reply || "").slice(0, 5000) });
+  } catch (error) {
+    console.error("Error conectando con SHIRLEY AI:", error.message);
+    res.status(502).json({ error: "No se pudo conectar con Shirley. Inténtalo nuevamente en unos minutos." });
+  }
+});
+
 app.get("/api/products", (req, res) => {
   const items = readCatalog().filter(p => p.published !== false);
   res.json(items);

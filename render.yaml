@@ -24,3 +24,7 @@ services:
         value: ""
       - key: SITE_URL
         value: ""
+      - key: SHIRLEY_BOT_URL
+        sync: false
+      - key: SHIRLEY_WEB_API_KEY
+        sync: false
