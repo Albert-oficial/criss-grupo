@@ -2395,57 +2395,18 @@ async function iniciarBotInterno(gen) {
         if (PATRON_COMANDO_FACEBOOK.test(textoPersonal)) { const m = textoPersonal.match(PATRON_COMANDO_FACEBOOK); await manejarComandoFacebook(sock, remitente, m[1], 'video'); return; }
         if (PATRON_COMANDO_INSTAGRAM.test(textoPersonal)) { const m = textoPersonal.match(PATRON_COMANDO_INSTAGRAM); await manejarComandoInstagram(sock, remitente, m[1]); return; }
 
-        // BIENVENIDA FIJA: no depende de Gemini ni de detectar la palabra "Hola".
-        // Se dispara con el primer mensaje de texto de cada chat privado.
-        // Se envía primero el texto para garantizar la bienvenida; después se intentan
-        // los botones URL Native Flow. Si el helper falla, se mandan los enlaces planos.
-        if (!saludosPrivadosEnviados.has(remitente)) {
-          const bienvenidaWhatsApp = `💜 ¡Holaaa! ¡Qué alegría tenerte por aquí!\n\nSoy *SHIRLEY AI*, la asistente virtual de *ALBERT CODE*. ✨\n\n🚀 Aquí encontrarás:\n🌸 Proyectos HTML gratuitos y premium.\n💻 Diseños web personalizados.\n🤖 Bots de WhatsApp a medida.\n🎨 Creaciones digitales y mucho más.\n\n¡También puedes unirte a nuestra comunidad y descubrir las novedades!\n\n💜 ¿Por dónde te gustaría comenzar?`;
-          const enlacesComunidad = [
-            { etiqueta: '📢 Canal oficial', url: 'https://whatsapp.com/channel/0029Vb70AoI17EmulAs9Lp3I' },
-            { etiqueta: '👥 Grupo oficial', url: 'https://chat.whatsapp.com/JUTbzqEtGb6DjTBSk9ZPI0?s=cl&p=a&iam=2' },
-            { etiqueta: '🎵 TikTok ALBERT CODE', url: 'https://www.tiktok.com/@alberto.drak?_r=1&_t=ZS-9C7PI6Jkc5w' }
-          ];
-          // Evita que dos mensajes simultáneos disparen dos bienvenidas.
-          saludosPrivadosEnviados.add(remitente);
+        // BIENVENIDA FIJA: no depende de Gemini ni de botones interactivos.
+        // Se envía una sola vez por contacto durante esta ejecución del bot.
+        if (esSaludoInicialPrivado(textoPersonal) && !saludosPrivadosEnviados.has(remitente)) {
+          const bienvenidaWhatsApp = `💜 ¡Holaaa! ¡Qué alegría tenerte por aquí!\n\nSoy *SHIRLEY AI*, la asistente virtual de *ALBERT CODE*. ✨\n\n🚀 Aquí encontrarás:\n🌸 Proyectos HTML gratuitos y premium.\n💻 Diseños web personalizados.\n🤖 Bots de WhatsApp a medida.\n🎨 Creaciones digitales y mucho más.\n\n🌐 *¡Únete a nuestra comunidad!*\n\n📢 *CANAL OFICIAL DE WHATSAPP*\nhttps://whatsapp.com/channel/0029Vb70AoI17EmulAs9Lp3I\n\n👥 *GRUPO OFICIAL*\nhttps://chat.whatsapp.com/JUTbzqEtGb6DjTBSk9ZPI0\n\n🎵 *SÍGUENOS EN TIKTOK*\nhttps://www.tiktok.com/@alberto.drak\n\n━━━━━━━━━━━━━━\n\n💜 ¿Por dónde te gustaría comenzar?\n\nSi tienes alguna idea, buscas un diseño o quieres adquirir uno de nuestros proyectos, ¡cuéntame! Estoy aquí para ayudarte. 🌷`;
           try {
             await sock.sendMessage(remitente, { text: bienvenidaWhatsApp });
-            console.log(`[BIENVENIDA] Texto fijo enviado a ${remitente}`);
-          } catch (errorTexto) {
-            saludosPrivadosEnviados.delete(remitente);
-            console.error('[BIENVENIDA] No se pudo enviar el texto fijo:', errorTexto?.stack || errorTexto);
-            return;
+            saludosPrivadosEnviados.add(remitente);
+            console.log(`✅ Bienvenida fija con enlaces enviada a ${remitente}`);
+          } catch (errorBienvenida) {
+            console.error('❌ No se pudo enviar la bienvenida fija:', errorBienvenida?.stack || errorBienvenida);
           }
-
-          try {
-            const { sendInteractiveMessage } = require('baileys_helper');
-            if (typeof sendInteractiveMessage !== 'function') {
-              throw new Error('baileys_helper no exporta sendInteractiveMessage');
-            }
-            const interactiveButtons = enlacesComunidad.map(({ etiqueta, url }) => ({
-              name: 'cta_url',
-              buttonParamsJson: JSON.stringify({ display_text: etiqueta, url, merchant_url: url })
-            }));
-            await sendInteractiveMessage(sock, remitente, {
-              text: '💜 Encuéntranos aquí:',
-              footer: 'ALBERT CODE • Diseño, innovación y tecnología',
-              interactiveButtons
-            });
-            console.log(`[BIENVENIDA] Botones Native Flow enviados a ${remitente}`);
-          } catch (errorBotones) {
-            console.error('[BIENVENIDA] Falló Native Flow; envío enlaces como alternativa:', errorBotones?.stack || errorBotones);
-            const textoEnlaces = `Puedes encontrarnos aquí 💜\n\n${enlacesComunidad.map(x => `${x.etiqueta}: ${x.url}`).join('\n\n')}`;
-            try {
-              await sock.sendMessage(remitente, { text: textoEnlaces });
-              console.log(`[BIENVENIDA] Enlaces de respaldo enviados a ${remitente}`);
-            } catch (errorRespaldo) {
-              console.error('[BIENVENIDA] También falló el envío de enlaces:', errorRespaldo?.stack || errorRespaldo);
-            }
-          }
-
-          // Si el primer mensaje solo era un saludo, la bienvenida ya lo atendió.
-          // Si contenía una consulta concreta, continúa debajo para que responda la IA.
-          if (esSaludoInicialPrivado(textoPersonal)) return;
+          return;
         }
 
         if (await manejarComandosClanUniversal(sock, remitente, remitente, textoPersonal, [], msg)) return;
