@@ -1,1 +1,109 @@
-<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Carta de cariño</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(circle,#52205f,#160c25 70%);font-family:Arial;color:#fff;padding:20px}.card{max-width:560px;text-align:center;padding:35px;border:1px solid #ed9bff;border-radius:24px;background:#1b1024dd;box-shadow:0 0 35px #d34cff55}h1{color:#ffb4ed}p{line-height:1.7;color:#f5dff4}.heart{font-size:58px;animation:pulse 1.8s ease-in-out infinite}@keyframes pulse{50%{transform:scale(1.12)}}button{padding:12px 22px;border:0;border-radius:22px;background:#d33bcb;color:white;font-weight:bold}</style><main class="card"><div class="heart">💜</div><h1>Una sorpresa para ti</h1><p>Esta es una demostración de ejemplo. Imagina aquí tu mensaje especial, acompañado de colores, detalles y una pequeña animación.</p><button onclick="document.querySelector('p').textContent='¡Gracias por visitar esta demostración de ALBERT CODE!'">Abrir mensaje</button></main></html>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f9c9dc">
+<title>Una carta para mi amor ❤️</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Poppins:wght@400;500;600&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+body{min-height:100vh;overflow-x:hidden;font-family:'Poppins',sans-serif;background:linear-gradient(135deg,#c7eaff,#fbd5e5,#e8d5ff);color:#70445b}
+.background{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+.bubble{position:absolute;border-radius:50%;background:white;opacity:.35;animation:float 9s infinite ease-in-out}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-35px)}}
+.sparkle{position:absolute;color:white;animation:sparkle 2s infinite alternate}
+@keyframes sparkle{from{opacity:.2;transform:scale(.7)}to{opacity:1;transform:scale(1.3)}}
+.container{position:relative;z-index:2;width:100%;max-width:650px;margin:auto;padding:35px 18px 60px;text-align:center}
+.subtitle{color:#a34e79;font-size:12px;letter-spacing:4px;margin-bottom:12px}
+h1{font-family:'Dancing Script',cursive;font-size:clamp(42px,9vw,65px);color:#bd5486;text-shadow:2px 3px 0 white}
+.description{margin:12px auto;max-width:420px;color:#80536e;font-size:14px;line-height:1.8}
+.sticker{width:135px;height:115px;object-fit:contain;animation:stickerFloat 3s ease-in-out infinite}
+@keyframes stickerFloat{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-12px) rotate(3deg)}}
+.characters{display:flex;align-items:center;justify-content:center;gap:25px;margin:12px 0 5px}
+.characters img:nth-child(2){animation-delay:.7s}
+.envelope-area{margin:25px auto;width:310px;height:230px;perspective:1200px}
+.envelope{position:relative;width:100%;height:190px;margin-top:20px;cursor:pointer;transform-style:preserve-3d;transition:transform .5s}
+.envelope:hover{transform:translateY(-5px)}
+.envelope-base{position:absolute;inset:0;background:linear-gradient(140deg,#ffb5d0,#f47da9);border-radius:8px;box-shadow:0 15px 35px #9b477655}
+.envelope-base:before{content:"";position:absolute;inset:0;background:linear-gradient(35deg,transparent 49%,#ed82a8 50%) left bottom/50% 100% no-repeat,linear-gradient(-35deg,transparent 49%,#e879a0 50%) right bottom/50% 100% no-repeat}
+.envelope-flap{position:absolute;z-index:5;top:0;left:0;width:0;height:0;border-left:155px solid transparent;border-right:155px solid transparent;border-top:115px solid #ffd0e0;transform-origin:top;transition:transform .9s ease}
+.envelope-letter{position:absolute;z-index:2;background:#fffaf0;width:88%;height:165px;left:6%;bottom:8px;border-radius:5px;transition:transform 1s ease}
+.seal{position:absolute;z-index:6;top:78px;left:calc(50% - 24px);width:48px;height:48px;border-radius:50%;background:#c94f83;color:white;display:grid;place-items:center;font-size:23px;box-shadow:0 4px 12px #a13b6b66;transition:opacity .4s}
+.envelope.open .envelope-flap{transform:rotateX(180deg);z-index:1}
+.envelope.open .envelope-letter{transform:translateY(-105px)}
+.envelope.open .seal{opacity:0}
+.tap{color:#a34e79;font-size:13px;animation:pulse 1.5s infinite}
+@keyframes pulse{50%{opacity:.5}}
+.letter{display:none;position:relative;margin:30px auto;padding:35px 25px;max-width:550px;text-align:left;background:repeating-linear-gradient(transparent,transparent 34px,#eddfd4 35px),#fffaf0;border-radius:5px;box-shadow:0 15px 45px #80536e55;animation:letterAppear 1.2s ease}
+.letter.show{display:block}
+@keyframes letterAppear{from{opacity:0;transform:translateY(50px) rotate(-2deg)}to{opacity:1;transform:translateY(0) rotate(0)}}
+.letter:before{content:"";position:absolute;inset:10px;border:1px solid #e9b6c8;pointer-events:none}
+.letter-title{text-align:center;font-family:'Dancing Script',cursive;font-size:36px;color:#c25383;margin-bottom:25px}
+.letter-content{font-family:'Playfair Display',serif;font-size:16px;line-height:2.1;color:#674b55;white-space:pre-line}
+.letter-content p{margin-bottom:15px}
+.letter-signature{text-align:right;font-family:'Dancing Script',cursive;font-size:29px;color:#c25383;margin-top:25px}
+.final-scene{margin-top:30px;text-align:center}
+.final-scene p{font-family:'Dancing Script',cursive;font-size:28px;color:#c25383;margin-top:10px}
+.buttons{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;margin-top:25px}
+button{border:none;cursor:pointer;font-family:'Poppins',sans-serif}
+.btn{padding:12px 22px;border-radius:30px;background:#d96d9c;color:white;box-shadow:0 5px 15px #c05c8c55;transition:.3s}
+.btn:hover{transform:translateY(-4px);background:#bd5486}
+.btn.secondary{background:#fff;color:#bd5486}
+.heart{position:fixed;bottom:-40px;z-index:10;pointer-events:none;animation:heartUp linear forwards}
+@keyframes heartUp{to{transform:translateY(-110vh) rotate(360deg);opacity:0}}
+.footer{color:#a34e79;font-size:12px;margin-top:40px}
+@media(max-width:380px){.envelope-area{transform:scale(.9);transform-origin:top center;margin-bottom:0}.letter{padding:28px 19px}.letter-content{font-size:14px}}
+</style>
+</head>
+<body>
+<div class="background" id="background"></div>
+<main class="container">
+<div class="subtitle">UNA CARTA HECHA CON AMOR</div>
+<h1>Para mi niña bonita ❤️</h1>
+<p class="description">Hay sentimientos que no caben en un mensaje... por eso preparé algo especial para ti.</p>
+<div class="characters">
+<img class="sticker" src="https://media.tenor.com/oi2Rsmz-4UkAAAAj/stitch.gif" alt="Stitch" onerror="this.style.display='none'">
+<img class="sticker" src="https://media.tenor.com/wz3ovmejMB8AAAAj/stitch-angel.gif" alt="Angel" onerror="this.style.display='none'">
+</div>
+<div class="envelope-area"><div class="envelope" id="envelope">
+<div class="envelope-letter"></div><div class="envelope-base"></div><div class="envelope-flap"></div><div class="seal">♥</div>
+</div></div>
+<div class="tap" id="tap">💌 Toca el sobre para descubrir tu sorpresa 💌</div>
+<article class="letter" id="letter">
+<h2 class="letter-title">Mi amor, esto es para ti... 💗</h2>
+<div class="letter-content" id="letterContent">
+<p>Mi niña hermosa:</p>
+<p>Quiero dedicarte estas palabras porque a veces siento que decirte simplemente "te amo" no es suficiente para expresar todo lo que llevo dentro de mi corazón.</p>
+<p>Desde que llegaste a mi vida, muchas cosas se volvieron más bonitas. Me encanta hablar contigo, compartir mis días, escuchar tu voz y saber que tengo a una persona tan especial con quien compartir tantos momentos.</p>
+<p>No sabes cuánto significas para mí. Me enamora tu forma de ser, tus ocurrencias, tus sonrisas y hasta esos pequeños detalles que quizás tú no notas, pero que yo adoro.</p>
+<p>Quiero seguir creando recuerdos contigo, apoyarte en tus sueños, acompañarte en los días difíciles y celebrar cada una de tus alegrías.</p>
+<p>No te prometo una historia perfecta, pero sí quiero darte una historia sincera, llena de respeto, confianza, cariño y muchísimo amor.</p>
+<p>Si Stitch encontró a Angel, yo tuve la suerte de encontrarte a ti. Y si pudiera elegir nuevamente, volvería a elegirte sin pensarlo.</p>
+<p>Nunca olvides lo importante que eres para mí. Te amo muchísimo, mi princesa.</p>
+</div>
+<div class="letter-signature">Con todo mi amor... ❤️<br>Tu persona especial</div>
+<div class="final-scene">
+<img src="https://media.tenor.com/oi2Rsmz-4UkAAAAj/stitch.gif" alt="Stitch y Angel" style="width:190px;max-width:100%;object-fit:contain" onerror="this.style.display='none'">
+<p>Contigo todo es más bonito. 💗</p>
+</div>
+</article>
+<div class="buttons">
+<button class="btn" id="loveButton">Enviar amor 💕</button>
+<button class="btn secondary" id="closeButton">Cerrar carta 💌</button>
+</div>
+<div class="footer">Hecho especialmente para ti, con muchísimo amor. ❤️</div>
+</main>
+<script>
+const background=document.getElementById("background");
+for(let i=0;i<30;i++){const bubble=document.createElement("div");bubble.className="bubble";const size=10+Math.random()*35;bubble.style.width=size+"px";bubble.style.height=size+"px";bubble.style.left=Math.random()*100+"%";bubble.style.top=Math.random()*100+"%";bubble.style.animationDelay=Math.random()*5+"s";background.appendChild(bubble);}
+for(let i=0;i<35;i++){const star=document.createElement("span");star.className="sparkle";star.textContent="✦";star.style.left=Math.random()*100+"%";star.style.top=Math.random()*100+"%";star.style.animationDelay=Math.random()*3+"s";background.appendChild(star);}
+const envelope=document.getElementById("envelope"),letter=document.getElementById("letter"),tap=document.getElementById("tap");
+let opened=false;
+envelope.addEventListener("click",()=>{if(opened)return;opened=true;envelope.classList.add("open");tap.textContent="❤️ Una carta escrita desde mi corazón ❤️";setTimeout(()=>{letter.classList.add("show");setTimeout(()=>letter.scrollIntoView({behavior:"smooth",block:"start"}),300);hearts(20);},800);});
+document.getElementById("closeButton").addEventListener("click",()=>{opened=false;envelope.classList.remove("open");letter.classList.remove("show");tap.textContent="💌 Toca el sobre para descubrir tu sorpresa 💌";window.scrollTo({top:0,behavior:"smooth"});});
+function hearts(amount){const icons=["❤️","💕","💗","💖","💘","💝"];for(let i=0;i<amount;i++){const heart=document.createElement("span");heart.className="heart";heart.textContent=icons[Math.floor(Math.random()*icons.length)];heart.style.left=Math.random()*100+"vw";heart.style.fontSize=(15+Math.random()*25)+"px";heart.style.animationDuration=(3+Math.random()*4)+"s";document.body.appendChild(heart);setTimeout(()=>heart.remove(),7000);}}
+document.getElementById("loveButton").addEventListener("click",()=>hearts(30));
+</script>
+</body>
+</html>
