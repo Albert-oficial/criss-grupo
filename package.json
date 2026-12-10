@@ -1,19 +1,31 @@
 {
-  "name": "albert-code",
-  "version": "1.0.0",
-  "private": true,
-  "description": "Catálogo digital ALBERT CODE con demostraciones HTML y panel de administración",
-  "main": "server.js",
+  "name": "shirley-ai",
+  "version": "3.8.2",
+  "description": "SHIRLEY AI - Asistente inteligente de WhatsApp con voz femenina",
+  "main": "index.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node index.js",
+    "test": "node --check index.js"
   },
-  "engines": {
-    "node": ">=20"
-  },
+  "keywords": [
+    "SHIRLEY",
+    "whatsapp",
+    "artificial-intelligence",
+    "voice-assistant"
+  ],
+  "author": "SHIRLEY AI",
+  "license": "ISC",
+  "type": "commonjs",
   "dependencies": {
-    "adm-zip": "^0.5.16",
-    "express": "^5.1.0",
-    "helmet": "^8.1.0",
-    "multer": "^2.0.2"
+    "@google/genai": "^2.17.1",
+    "@whiskeysockets/baileys": "^7.0.0-rc14",
+    "axios": "^1.19.0",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "qrcode": "^1.5.4",
+    "qrcode-terminal": "^0.12.0",
+    "ytdl-core": "^4.11.5",
+    "pino": "^9.0.0",
+    "baileys_helper": "^1.0.6"
   }
 }
