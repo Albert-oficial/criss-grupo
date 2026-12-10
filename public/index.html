@@ -1,1 +1,45 @@
-
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#08040e">
+<meta name="description" content="ALBERT CODE — HTML interactivos, diseños exclusivos y bots de WhatsApp.">
+<title>ALBERT CODE — Digital Experience & Creative Technology</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="topbar">
+<a class="brand" href="#"><img src="/assets/logo-a.svg" alt="A" class="brand-logo"><span><strong>ALBERT <b>CODE</b></strong><small>Digital Experience & Creative Technology</small></span></a>
+<nav class="main-nav"><a class="active" href="#">⌂ <span>Inicio</span></a><a href="#catalogo">▦ <span>Catálogo</span></a><a href="#catalogo" data-jump="free">🎁 <span>Gratuitos</span></a><a href="#catalogo" data-jump="premium">👑 <span>Premium</span></a><a href="#servicios">✦ <span>Personalizados</span></a><a href="#servicios">🤖 <span>WhatsApp Bots</span></a><a href="#contacto">✉ <span>Contacto</span></a></nav>
+<div class="header-tools"><a href="#catalogo" aria-label="Buscar">⌕</a><button id="menuBtn" aria-label="Abrir menú">☾</button></div>
+</header>
+<main>
+<section class="hero">
+<div class="hero-copy">
+<div class="welcome"><span>★</span> Bienvenido a ALBERT CODE</div>
+<h1>ALBERT <em>CODE</em></h1><h2>Digital Experience & Creative Technology</h2>
+<p>Descubre un mundo de posibilidades con nuestros<br class="desktop"> HTML interactivos, diseños exclusivos y bots de WhatsApp.</p>
+<div class="hero-actions"><a class="btn btn-primary" href="#catalogo">➤ &nbsp; Explorar Catálogo <b>→</b></a><a class="btn btn-glass" id="heroWhatsApp" href="#contacto">◉ &nbsp; Consultar por WhatsApp</a></div>
+<div class="trust-row"><span>⚡ Diseños Exclusivos</span><span>🛡️ Compra Segura</span><span>🎧 Soporte 24/7</span><span>💎 Calidad Premium</span></div>
+</div>
+<div class="hero-visual"><img src="/assets/hero-robot.jpg" alt="Robot creativo de ALBERT CODE" loading="eager"><div class="visual-glow"></div></div>
+</section>
+<div class="neon-divider"><span>★</span></div>
+<section class="catalog-layout wrap" id="catalogo">
+<div class="catalog-main"><div class="section-title"><h2>▦ Nuestro <em>Catálogo</em></h2><p>Explora nuestros proyectos y encuentra el diseño perfecto para ti</p></div>
+<div class="catalog-toolbar"><div class="filters" id="filters"><button class="filter active" data-filter="all">▦ &nbsp; Todos</button><button class="filter" data-filter="free">🎁 &nbsp; Gratis</button><button class="filter" data-filter="premium">👑 &nbsp; Premium</button><button class="filter" data-filter="custom">✨ &nbsp; Personalizados</button></div><label class="searchbox"><span>⌕</span><input id="searchInput" placeholder="Buscar..." aria-label="Buscar proyectos"></label></div>
+<div class="product-grid" id="productGrid"><div class="loading-card">Preparando el catálogo...</div></div>
+<div class="empty-state" id="emptyState" hidden><span>✧</span><h3>Aún no hay proyectos aquí</h3><p>Estamos preparando nuevas creaciones. Vuelve pronto.</p></div></div>
+<aside class="side-column"><section class="side-card community"><div class="side-icon">♧</div><div><h3>Únete a nuestra comunidad</h3><p>Recibe las últimas novedades, diseños y promociones.</p></div><a id="channelBtn" href="#" target="_blank" rel="noopener" hidden>➤ &nbsp; Canal de WhatsApp</a><a id="groupBtn" class="group-link" href="#" target="_blank" rel="noopener" hidden>♣ &nbsp; Grupo de WhatsApp</a><div class="side-placeholder" id="communityHint">Próximamente: novedades y lanzamientos.</div></section>
+<section class="side-card bot-card"><div class="bot-icon">🤖</div><div><h3>Conoce nuestro Bot</h3><p>Tu asistente virtual en WhatsApp para resolver tus dudas.</p><a class="btn btn-primary small" href="#contacto">Saber más →</a></div></section></aside>
+</section>
+<section class="feature-band" id="servicios"><div class="wrap feature-inner"><div><div class="eyebrow">CREAMOS CONTIGO</div><h2>Tu imaginación...<br><em>en código.</em></h2><p>Desde páginas HTML interactivas hasta diseños personalizados y soluciones para WhatsApp.</p><a class="btn btn-primary" href="#contacto">Solicitar un diseño →</a></div><div class="service-list"><article><span>01</span><div><h3>Proyectos HTML</h3><p>Cartas, invitaciones y experiencias interactivas.</p></div></article><article><span>02</span><div><h3>Diseños personalizados</h3><p>Un proyecto creado según tu idea.</p></div></article><article><span>03</span><div><h3>Bots de WhatsApp</h3><p>Asistentes y automatización para tus proyectos.</p></div></article></div></div></section>
+<section class="contact-section" id="contacto"><div class="wrap contact-inner"><div><div class="eyebrow">HABLEMOS DE TU IDEA</div><h2>¿Qué vamos a<br><em>crear hoy?</em></h2><p>Escríbenos y conversemos sobre tu próximo proyecto digital.</p></div><a id="whatsappBtn" class="btn btn-primary" href="#" target="_blank" rel="noopener">Consultar por WhatsApp ↗</a></div></section>
+</main>
+<footer class="footer wrap"><a class="brand" href="#"><img src="/assets/logo-a.svg" alt="" class="brand-logo"><span><strong>ALBERT <b>CODE</b></strong><small>Digital Experience & Creative Technology</small></span></a><span>© <span id="year"></span> ALBERT CODE. Todos los derechos reservados.</span><a href="/admin.html">Acceso administrativo ↗</a></footer>
+<div class="modal" id="previewModal" aria-hidden="true"><div class="modal-panel"><div class="modal-head"><div><span class="eyebrow">DEMOSTRACIÓN EN VIVO</span><h3 id="modalTitle">Vista previa</h3></div><div class="preview-tools"><button id="desktopView" class="device active">▰</button><button id="mobileView" class="device">▯</button><button class="close-modal" id="closeModal">×</button></div></div><div class="preview-stage"><iframe id="previewFrame" title="Demostración interactiva" sandbox="allow-scripts allow-forms allow-popups" loading="lazy"></iframe></div><div class="modal-foot"><span>Estás probando el proyecto HTML original.</span><a id="previewContact" href="#" target="_blank" rel="noopener">Consultar por WhatsApp ↗</a></div></div></div>
+<div class="toast" id="toast"></div><script src="/app.js"></script>
+<script>document.querySelectorAll('[data-jump]').forEach(a=>a.addEventListener('click',()=>{const f=a.dataset.jump;setTimeout(()=>document.querySelector(`[data-filter="${f}"]`)?.click(),80)}));const menu=document.getElementById('menuBtn');menu?.addEventListener('click',()=>document.querySelector('.main-nav').classList.toggle('open'));</script>
+</body></html>

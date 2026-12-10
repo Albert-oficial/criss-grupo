@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="es">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090909"><title>Administración | ALBERT CODE</title><link rel="stylesheet" href="/admin.css"></head>
+<body>
+<header><a href="/" class="brand">A<span>.</span> ALBERT CODE <small>ADMIN STUDIO</small></a><a href="/">← Volver a la web</a></header>
+<main>
+  <section class="login-card" id="loginCard"><div class="eyebrow">ÁREA PRIVADA</div><h1>Panel de <em>control.</em></h1><p>Ingresa con la contraseña de administración configurada en Render.</p><form id="loginForm"><label>Contraseña de administrador<input type="password" id="password" required autocomplete="current-password"></label><button class="gold-btn">Ingresar al panel ↗</button><div class="message" id="loginMessage"></div></form></section>
+  <section class="dashboard" id="dashboard" hidden>
+    <div class="dash-head"><div><div class="eyebrow">GESTIÓN DE CONTENIDO</div><h1>Tu catálogo<span>.</span></h1><p>Publica y administra tus proyectos digitales.</p></div><button class="logout-btn" id="logoutBtn">Cerrar sesión</button></div>
+    <div class="dash-grid">
+      <form id="productForm" class="form-card">
+        <h2>＋ Publicar proyecto</h2><p>Sube un archivo HTML individual o un ZIP con todos los archivos del proyecto.</p>
+        <label>Nombre del producto<input name="title" required maxlength="90" placeholder="Ej. Carta interactiva"></label>
+        <label>Descripción<textarea name="description" maxlength="500" rows="3" placeholder="Describe brevemente el proyecto..."></textarea></label>
+        <div class="two-cols"><label>Categoría<select name="category"><option value="free">Gratuito</option><option value="premium">Premium</option><option value="custom">Personalizado</option></select></label><label>Precio / referencia<input name="price" placeholder="Ej. S/ 15.00"></label></div>
+        <label>Archivo del proyecto (.html o .zip)<input type="file" name="project" accept=".html,.htm,.zip" required><small>Si el proyecto usa CSS, JS o imágenes, comprímelo en ZIP incluyendo index.html.</small></label>
+        <label>Imagen de portada (opcional)<input type="file" name="cover" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+        <button class="gold-btn" id="publishBtn">Publicar en el catálogo ↗</button><div class="message" id="formMessage"></div>
+      </form>
+      <div class="list-card"><div class="list-head"><h2>Proyectos publicados</h2><span id="productCount">0</span></div><div id="adminList" class="admin-list"><p class="muted">Cargando...</p></div></div>
+    </div>
+    <div class="notice"><strong>Importante:</strong> los proyectos de demostración se sirven en un espacio separado mediante iframe. No subas archivos ejecutables ni contenido que no tengas derecho a distribuir. El alojamiento de Render debe tener un disco persistente para conservar los archivos después de reinicios y despliegues.</div>
+  </section>
+</main>
+<script src="/admin.js"></script>
+</body></html>
