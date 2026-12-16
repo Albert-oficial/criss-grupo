@@ -88,3 +88,13 @@ En Render, dentro del servicio web `albert-code`, configura las variables `GEMIN
 La clave nunca debe ponerse en `public/`, `app.js`, HTML ni subirse a GitHub. Después de guardar las variables, vuelve a desplegar el servicio. El chat web utiliza `/api/shirley/chat`; el bot independiente de WhatsApp no se modifica.
 
 Si el chat falla, revisa los logs del servicio en Render: esta versión registra el estado HTTP de Gemini sin imprimir las claves. Un error 401/403 suele indicar clave inválida o falta de permisos; 404 indica modelo no disponible; 429 indica límite de uso.
+
+
+## Shirley AI: respuestas completas y conocimiento de la web
+- Shirley construye una base de conocimiento dinámica a partir del texto visible de `public/index.html`, el catálogo publicado y el contenido textual de las demos HTML.
+- La base se actualiza automáticamente al menos cada 30 segundos, por lo que los cambios publicados en el catálogo y la página se reflejan sin volver a entrenar Gemini.
+- Conserva más contexto reciente de la conversación para entender preguntas de seguimiento.
+- Se amplió el límite de salida para reducir respuestas que terminan a mitad de frase y se ajustó el estilo para evitar saludos repetidos.
+- Esto es recuperación de información de la web (RAG ligero), no entrenamiento permanente del modelo: Shirley no aprende datos privados de visitantes ni modifica sus propios parámetros.
+
+**Importante:** para que Shirley conozca un producto nuevo, publícalo desde el panel y completa su título, categoría, precio y descripción. El contenido de páginas externas o privadas no se rastrea automáticamente.

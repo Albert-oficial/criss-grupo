@@ -157,6 +157,35 @@ function catalogContext(items) {
   return items.slice(0, 24).map(p => `- ${p.title} | categoría: ${p.category} | precio: ${p.price || "Consultar"} | descripción: ${p.description || "Sin descripción"}`).join("\n");
 }
 
+// Base de conocimiento viva: relee la página pública, el catálogo y las demos.
+// Así Shirley responde con el contenido real publicado, sin entrenar un modelo ni inventar datos.
+let pageKnowledgeCache = { at: 0, value: "" };
+function getPageKnowledge(catalog) {
+  const now = Date.now();
+  if (pageKnowledgeCache.value && now - pageKnowledgeCache.at < 30_000) return pageKnowledgeCache.value;
+  const cleanHtml = (html) => String(html || "")
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(/<(br|\/p|\/div|\/section|\/article|\/h[1-6]|\/li)>/gi, "\n")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"')
+    .replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n").trim();
+  const pieces = [];
+  try { pieces.push("CONTENIDO DE LA PÁGINA PRINCIPAL:\n" + cleanHtml(fs.readFileSync(path.join(ROOT, "public", "index.html"), "utf8")).slice(0, 12_000)); } catch {}
+  try {
+    for (const product of catalog.slice(0, 40)) {
+      pieces.push(`PRODUCTO: ${product.title} | categoría: ${product.category} | precio: ${product.price || "Consultar"} | descripción: ${product.description || "Sin descripción"} | demo: ${product.demo || "No disponible"}`);
+      const demoPath = typeof product.demo === "string" && product.demo.startsWith("/demos/")
+        ? path.join(ROOT, product.demo.replace(/^\//, "")) : "";
+      if (demoPath && fs.existsSync(demoPath)) pieces.push(`DETALLES DE ${product.title}:\n${cleanHtml(fs.readFileSync(demoPath, "utf8")).slice(0, 1800)}`);
+    }
+  } catch (error) { console.warn("No se pudo leer una demo para la base de Shirley:", error.message); }
+  pageKnowledgeCache = { at: now, value: pieces.join("\n\n").slice(0, 20_000) };
+  return pageKnowledgeCache.value;
+}
+
 app.post("/api/shirley/chat", async (req, res) => {
   const now = Date.now(); const key = req.ip || "unknown";
   const recent = (chatRateLimits.get(key) || []).filter(t => now - t < 60_000);
@@ -170,7 +199,7 @@ app.post("/api/shirley/chat", async (req, res) => {
   const quick = routeQuickIntent(message, catalog);
   if (quick) return res.json(quick);
   const cacheKey = normalize(message);
-  const cached = quickReplyCache.get(cacheKey);
+  const cached = (chatSessions.get(sessionId) || []).length === 0 ? quickReplyCache.get(`${sessionId}:${cacheKey}`) : null;
   if (cached && cached.expires > now) return res.json(cached.data);
 
   // Pool de hasta 8 claves. Se rota entre ellas y solo se pasa a la siguiente
@@ -188,8 +217,9 @@ app.post("/api/shirley/chat", async (req, res) => {
   const fallbackModels = (process.env.GEMINI_FALLBACK_MODELS || "gemini-3.6-flash,gemini-3.5-flash-lite")
     .split(",").map(x => x.trim()).filter(Boolean);
   const modelsToTry = [...new Set([primaryModel, ...fallbackModels])];
-  const history = (chatSessions.get(sessionId) || []).slice(-8);
-  const system = `Eres SHIRLEY, asistente virtual de ALBERT DEV CODE. Responde en español, con tono amable, claro, breve y natural. Prioriza respuestas rápidas de 1 a 4 frases. No inventes productos, precios, disponibilidad ni funciones.\nREGLAS COMERCIALES IMPORTANTES:\n- Si preguntan por HTML GRATUITOS, indícales que se obtienen en el canal oficial: ${process.env.CHANNEL_URL || DEFAULT_CHANNEL}. Nunca los derives al WhatsApp privado para pedir un gratis.\n- Si quieren HTML PREMIUM o PERSONALIZADOS, indícales que coordinen directamente con Albert por WhatsApp: https://wa.me/${String(process.env.WHATSAPP_NUMBER || DEFAULT_PHONE).replace(/\D/g, "")}. No inventes precios ni confirmes compras.\n- Si preguntan por un producto, usa únicamente el catálogo actual que aparece abajo.\n- Eres la asistente de la página web. No ejecutas comandos ni administras grupos desde esta página. El bot de WhatsApp es un servicio separado.\nCATÁLOGO PUBLICADO:\n${catalogContext(catalog)}`;
+  const history = (chatSessions.get(sessionId) || []).slice(-12);
+  const pageKnowledge = getPageKnowledge(catalog);
+  const system = `IDENTIDAD Y OBJETIVO\nEres SHIRLEY AI, la asistente virtual de ALBERT DEV CODE. Atiendes a visitantes de esta web y les ayudas a descubrir proyectos digitales, resolver dudas y avanzar con una compra o solicitud. Habla en español natural, amable y profesional.\n\nREGLAS DE CONVERSACIÓN\n1. Responde exactamente a lo que preguntan; no reinicies el saludo en cada mensaje ni repitas el menú de bienvenida.\n2. Ten en cuenta el historial reciente para entender frases como “¿dónde?”, “ese”, “paso algo” o “muéstrame”. Si falta un dato, pregunta solo lo necesario.\n3. Da respuestas completas pero fáciles de leer: normalmente 2 a 5 frases. No cortes palabras ni termines a mitad de una oración. Usa listas breves cuando ayuden.\n4. No inventes productos, precios, características, disponibilidad, enlaces ni políticas. Si un dato no aparece en la información de la página, dilo con claridad.\n5. Cuando pregunten por cartas de amor, busca en el catálogo los proyectos que correspondan y explica cómo verlos u obtenerlos; no respondas con frases genéricas.\n6. Para proyectos gratuitos, comparte el canal oficial: ${process.env.CHANNEL_URL || DEFAULT_CHANNEL}. Para premium o personalizados, ofrece contactar a Albert: https://wa.me/${String(process.env.WHATSAPP_NUMBER || DEFAULT_PHONE).replace(/\D/g, "")}. No confirmes pagos ni pedidos.\n7. Eres la asistente de la web. El bot de WhatsApp es un servicio separado; no afirmes ejecutar sus comandos ni administrar grupos desde aquí.\n8. Si una consulta no tiene relación con la página, responde brevemente y vuelve a ofrecer ayuda sobre ALBERT DEV CODE.\n\nCATÁLOGO ACTUAL PUBLICADO\n${catalogContext(catalog)}\n\nCONTENIDO APRENDIDO DE ESTA VERSIÓN DE LA PÁGINA\n${pageKnowledge}\n\nUsa esta información como fuente prioritaria. La página y el catálogo pueden cambiar; no supongas información que no esté aquí.`;
   try {
     const contents = [...history, { role: "user", parts: [{ text: message }] }];
     let data = null;
@@ -207,7 +237,7 @@ app.post("/api/shirley/chat", async (req, res) => {
         try {
           upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
             method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: { maxOutputTokens: 420, temperature: 0.55 } }),
+            body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: { maxOutputTokens: 700, temperature: 0.45 } }),
             signal: AbortSignal.timeout(25_000)
           });
         } catch (networkError) {
@@ -257,7 +287,7 @@ app.post("/api/shirley/chat", async (req, res) => {
       price: String(p.price || "Consultar").slice(0, 40), cover: String(p.cover || ""), demo: String(p.demo || "")
     }));
     const payload = { reply, products: mentionedProducts };
-    quickReplyCache.set(cacheKey, { data: payload, expires: now + 5 * 60_000 });
+    quickReplyCache.set(`${sessionId}:${cacheKey}`, { data: payload, expires: now + 2 * 60_000 });
     if (quickReplyCache.size > 250) {
       for (const [k, v] of quickReplyCache) if (v.expires <= now) quickReplyCache.delete(k);
       if (quickReplyCache.size > 300) quickReplyCache.delete(quickReplyCache.keys().next().value);
