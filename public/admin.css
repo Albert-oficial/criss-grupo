@@ -34,3 +34,6 @@ input:focus,textarea:focus,select:focus{border-color:#bd73ff;box-shadow:0 0 0 3p
 @keyframes admin-rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:520px){.category-summary{grid-template-columns:1fr}.category-summary span{flex-direction:row;align-items:center;justify-content:space-between}.admin-category{padding:10px}.admin-actions button{padding:8px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Descripción plegable para mantener compacto el formulario de publicación */
+.expand-field{border:1px solid #59406e;border-radius:13px;padding:10px 12px;background:#15101d}.expand-field summary{display:flex;justify-content:space-between;gap:10px;align-items:center;cursor:pointer;list-style:none;color:#e5caff;font-weight:800;font-size:13px}.expand-field summary::-webkit-details-marker{display:none}.expand-field summary span,.expand-field>small{font-size:10px;color:#a99ab7;font-weight:400}.expand-field label{display:grid;gap:8px;margin-top:12px}.expand-field textarea{width:100%;min-height:90px;resize:vertical}.expand-field>small{display:block;margin-top:7px}

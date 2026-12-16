@@ -5,7 +5,7 @@ const filters = document.getElementById("filters");
 const modal = document.getElementById("previewModal");
 const frame = document.getElementById("previewFrame");
 const toast = document.getElementById("toast");
-let products = [], activeFilter = "all", config = {};
+let products = [], activeFilter = "free", config = {};
 
 const labels = { free: "GRATUITO", premium: "PREMIUM", custom: "PERSONALIZADO" };
 const names = { free: "Proyecto gratuito", premium: "Proyecto premium", custom: "Diseño personalizado" };
@@ -53,6 +53,7 @@ async function load() {
   try {
     const [p, c] = await Promise.all([fetch("/api/products"), fetch("/api/config")]);
     products = await p.json(); config = await c.json();
+    if (config.group) { const group=document.getElementById("groupBtn"); if(group){group.href=config.group;group.hidden=false;} }
     render();
     const phone = (config.whatsapp || "").replace(/\D/g, "");
     const generalWa = phone ? `https://wa.me/${phone}?text=${encodeURIComponent("Hola, quiero información sobre ALBERT DEV CODE.")}` : "#";
@@ -69,11 +70,22 @@ async function load() {
 }
 filters.addEventListener("click", e => {
   const btn = e.target.closest("[data-filter]"); if (!btn) return;
+  const order = {free:0,premium:1,custom:2};
+  const previous = order[activeFilter] ?? 0;
   activeFilter = btn.dataset.filter;
-  filters.querySelectorAll("button").forEach(b => b.classList.toggle("active", b === btn));
+  filters.querySelectorAll("button").forEach(b => { const on=b===btn; b.classList.toggle("active",on); b.setAttribute("aria-selected",String(on)); });
+  const panel = document.querySelector(".catalog-panel-shell");
+  panel?.classList.remove("slide-in-left","slide-in-right");
+  panel?.classList.add(order[activeFilter] >= previous ? "slide-in-right" : "slide-in-left");
+  const headings = {free:["COLECCIÓN GRATUITA","Proyectos gratuitos","Explora las creaciones que puedes obtener sin costo."],premium:["COLECCIÓN PREMIUM","Diseños premium","Proyectos exclusivos. Consulta disponibilidad y precio."],custom:["DISEÑOS A TU MEDIDA","Proyectos personalizados","Cuéntanos tu idea y crearemos una experiencia especialmente para ti."]};
+  const h=headings[activeFilter]; document.getElementById("catalogEyebrow").textContent=h[0]; document.getElementById("catalogHeading").textContent=h[1]; document.getElementById("catalogDescription").textContent=h[2];
   render();
 });
 searchInput.addEventListener("input", render);
+document.querySelectorAll("[data-jump]").forEach(link => link.addEventListener("click", () => { const target=link.dataset.jump; const button=filters?.querySelector(`[data-filter="${target}"]`); if(button) button.click(); }));
+const ideaForm=document.getElementById("ideaForm");
+ideaForm?.addEventListener("submit", event => { event.preventDefault(); const message=document.getElementById("ideaMessage").value.trim(); const email=document.getElementById("ideaEmail").value.trim(); if(!message)return; const subject=encodeURIComponent("Nueva idea para ALBERT DEV CODE"); const body=encodeURIComponent(`${message}${email?`\n\nCorreo de contacto: ${email}`:""}`); window.location.href=`mailto:aldomacalopu@gmail.com?subject=${subject}&body=${body}`; });
+
 grid.addEventListener("click", e => {
   const btn = e.target.closest("[data-preview]"); if (!btn) return;
   const product = products.find(p => p.id === btn.dataset.preview); if (!product) return;
