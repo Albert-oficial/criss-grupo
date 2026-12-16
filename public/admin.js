@@ -16,7 +16,7 @@ function updateProjectRequirement() {
   const isCustom = categorySelect.value === "custom";
   projectFile.required = !isCustom;
   projectFile.disabled = false;
-  projectFile.value = "";
+  // No borrar el archivo elegido al cambiar de categoría.
   document.getElementById("projectField").classList.toggle("optional-field", isCustom);
   document.getElementById("projectHelp").textContent = isCustom ? "Opcional: publica solo la ficha o adjunta un HTML/ZIP para que también tenga demo." : "Obligatorio para gratuitos y premium; opcional para personalizados. Para CSS, JS o imágenes, sube un ZIP con index.html.";
 }
@@ -55,7 +55,7 @@ form.addEventListener("submit", async e => {
   btn.disabled = true; btn.textContent = "Publicando..."; formMessage.textContent = "";
   try {
     const data = await api("/api/admin/products", {method:"POST",body:new FormData(form)});
-    form.reset(); updateProjectRequirement(); formMessage.textContent = `Publicado: ${data.product.title}. ${data.github?.synced ? "Copia guardada en GitHub ✓" : (data.github?.reason || "Configura GitHub en Render para guardar una copia automática.")}`;
+    form.reset(); updateProjectRequirement(); formMessage.textContent = `Publicado: ${data.product.title}. ${data.github?.synced ? "Copia guardada en GitHub ✓" : (data.github?.pending ? "El proyecto se recibió correctamente; la copia de GitHub se está sincronizando en segundo plano." : (data.github?.reason || "Configura GitHub en Render para guardar una copia automática."))}`;
     await refreshList();
   } catch(err) { formMessage.textContent = err.message; }
   finally { btn.disabled = false; btn.textContent = "Publicar en el catálogo ↗"; }
