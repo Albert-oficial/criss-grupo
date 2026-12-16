@@ -8,6 +8,20 @@ const fs = require("fs");
 const path = require("path");
 
 const app = express();
+
+// Diagnóstico temporal de solicitudes: permite saber si el navegador llega a Render.
+app.use((req, res, next) => {
+  const traceId = crypto.randomBytes(4).toString("hex");
+  const startedAt = Date.now();
+  req.traceId = traceId;
+  console.log(`[HTTP ${traceId}] ${req.method} ${req.originalUrl} inicio; content-length=${req.headers["content-length"] || "desconocido"}`);
+  req.on("aborted", () => console.error(`[HTTP ${traceId}] solicitud abortada por el cliente después de ${Date.now() - startedAt} ms`));
+  res.on("finish", () => console.log(`[HTTP ${traceId}] respuesta ${res.statusCode} en ${Date.now() - startedAt} ms`));
+  res.on("close", () => {
+    if (!res.writableEnded) console.error(`[HTTP ${traceId}] conexión cerrada antes de terminar la respuesta (${Date.now() - startedAt} ms)`);
+  });
+  next();
+});
 const PORT = process.env.PORT || 3000;
 const ROOT = __dirname;
 const STORAGE = path.join(ROOT, "storage");
@@ -420,17 +434,21 @@ app.post("/api/admin/logout", (req, res) => {
 app.get("/api/admin/products", requireAdmin, (req, res) => res.json(readCatalog()));
 
 app.post("/api/admin/products", requireAdmin, (req, res, next) => {
+  console.log(`[Subida ${req.traceId}] autenticación correcta; iniciando recepción multipart.`);
   upload.fields([
     { name: "project", maxCount: 1 },
     { name: "cover", maxCount: 1 }
   ])(req, res, error => {
     if (error) {
-      console.error("[Subida de proyecto] Error al recibir archivos:", error);
+      console.error(`[Subida ${req.traceId}] error de Multer:`, error.stack || error);
       const message = error.code === "LIMIT_FILE_SIZE"
         ? "El archivo supera el límite permitido de 35 MB."
         : error.message || "No se pudieron recibir los archivos.";
       return res.status(400).json({ error: message });
     }
+    const project = req.files?.project?.[0];
+    const cover = req.files?.cover?.[0];
+    console.log(`[Subida ${req.traceId}] recepción multipart completa; HTML/ZIP=${project ? `${project.originalname} (${project.size} bytes)` : "no adjunto"}; portada=${cover ? `${cover.originalname} (${cover.size} bytes)` : "no adjunta"}.`);
     next();
   });
 }, async (req, res) => {
@@ -446,13 +464,15 @@ app.post("/api/admin/products", requireAdmin, (req, res, next) => {
 
   const id = `${safeId(title)}-${crypto.randomBytes(3).toString("hex")}`;
   const destination = path.join(PROJECTS, id);
-  if (projectFile) fs.mkdirSync(destination, { recursive: true });
 
   try {
+    console.log(`[Subida ${req.traceId}] procesando producto ${id}; categoría=${category}.`);
     if (projectFile) {
+      fs.mkdirSync(destination, { recursive: true });
     const original = projectFile.originalname.toLowerCase();
     if (original.endsWith(".html") || original.endsWith(".htm")) {
       fs.copyFileSync(projectFile.path, path.join(destination, "index.html"));
+      console.log(`[Subida ${req.traceId}] HTML guardado en almacenamiento local (${projectFile.size} bytes).`);
     } else if (original.endsWith(".zip")) {
       const zip = new AdmZip(projectFile.path);
       const entries = zip.getEntries();
@@ -467,6 +487,7 @@ app.post("/api/admin/products", requireAdmin, (req, res, next) => {
         }
       }
       zip.extractAllTo(destination, true);
+      console.log(`[Subida ${req.traceId}] ZIP extraído; ${entries.length} entradas.`);
       const indexPath = findIndex(destination);
       if (!indexPath) throw new Error("El ZIP debe incluir un archivo index.html en la raíz o dentro de una carpeta.");
       const relative = path.relative(destination, indexPath).split(path.sep).join("/");
@@ -490,6 +511,7 @@ app.post("/api/admin/products", requireAdmin, (req, res, next) => {
       const coverName = `${id}${ext}`;
       fs.copyFileSync(coverFile.path, path.join(COVERS, coverName));
       cover = `/media/covers/${coverName}`;
+      console.log(`[Subida ${req.traceId}] portada guardada.`);
     }
 
     const item = {
@@ -502,6 +524,7 @@ app.post("/api/admin/products", requireAdmin, (req, res, next) => {
     const catalog = readCatalog();
     catalog.unshift(item);
     writeCatalog(catalog);
+    console.log(`[Subida ${req.traceId}] catálogo actualizado; demo=${item.demo || "sin demo"}.`);
     // Responder al navegador inmediatamente: la subida del HTML ya quedó guardada
     // en el almacenamiento local. La sincronización con GitHub continúa en segundo plano.
     res.status(201).json({
@@ -509,18 +532,21 @@ app.post("/api/admin/products", requireAdmin, (req, res, next) => {
       product: item,
       github: { synced: false, pending: true, reason: "Proyecto recibido. Sincronizando copia en GitHub en segundo plano." }
     });
+    console.log(`[Subida ${req.traceId}] respuesta 201 enviada al navegador.`);
     setImmediate(async () => {
       try {
+        console.log(`[GitHub ${req.traceId}] comienza sincronización en segundo plano.`);
         const result = await syncStorageToGitHub();
-        if (result.synced) console.log(`[GitHub] Proyecto ${id} sincronizado correctamente.`);
-        else console.warn(`[GitHub] Proyecto ${id}: ${result.reason || "sin sincronización"}`);
+        if (result.synced) console.log(`[GitHub ${req.traceId}] proyecto ${id} sincronizado correctamente.`);
+        else console.warn(`[GitHub ${req.traceId}] proyecto ${id}: ${result.reason || "sin sincronización"}`);
       } catch (error) {
-        console.error(`[GitHub] Error al sincronizar proyecto ${id}:`, error);
+        console.error(`[GitHub ${req.traceId}] error al sincronizar proyecto ${id}:`, error.stack || error);
       }
     });
   } catch (error) {
+    console.error(`[Subida ${req.traceId}] fallo durante el procesamiento:`, error.stack || error);
     fs.rmSync(destination, { recursive: true, force: true });
-    res.status(400).json({ error: error.message || "No se pudo procesar el proyecto." });
+    if (!res.headersSent) res.status(400).json({ error: error.message || "No se pudo procesar el proyecto." });
   } finally {
     if (projectFile) try { fs.unlinkSync(projectFile.path); } catch {}
     if (coverFile) try { fs.unlinkSync(coverFile.path); } catch {}
