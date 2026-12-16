@@ -84,7 +84,27 @@ filters.addEventListener("click", e => {
 searchInput.addEventListener("input", render);
 document.querySelectorAll("[data-jump]").forEach(link => link.addEventListener("click", () => { const target=link.dataset.jump; const button=filters?.querySelector(`[data-filter="${target}"]`); if(button) button.click(); }));
 const ideaForm=document.getElementById("ideaForm");
-ideaForm?.addEventListener("submit", event => { event.preventDefault(); const message=document.getElementById("ideaMessage").value.trim(); const email=document.getElementById("ideaEmail").value.trim(); if(!message)return; const subject=encodeURIComponent("Nueva idea para ALBERT DEV CODE"); const body=encodeURIComponent(`${message}${email?`\n\nCorreo de contacto: ${email}`:""}`); window.location.href=`mailto:aldomacalopu@gmail.com?subject=${subject}&body=${body}`; });
+ideaForm?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const button=document.getElementById("ideaSubmit"), status=document.getElementById("ideaStatus");
+  const payload={
+    name:document.getElementById("ideaName")?.value.trim() || "",
+    email:document.getElementById("ideaEmail")?.value.trim() || "",
+    message:document.getElementById("ideaMessage")?.value.trim() || ""
+  };
+  if(!payload.message) return;
+  button.disabled=true; button.textContent="Enviando...";
+  status.textContent="Enviando tu mensaje de forma segura...";
+  try {
+    const response=await fetch("/api/ideas",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+    const result=await response.json();
+    if(!response.ok) throw new Error(result.error || "No se pudo enviar el mensaje.");
+    ideaForm.reset(); status.textContent="¡Mensaje enviado! Gracias por compartir tu idea. 💜";
+    notify("Tu mensaje fue enviado correctamente.");
+  } catch(error) {
+    status.textContent=error.message || "No se pudo enviar. Inténtalo nuevamente más tarde.";
+  } finally { button.disabled=false; button.textContent="Enviar desde la página ↗"; }
+});
 
 grid.addEventListener("click", e => {
   const btn = e.target.closest("[data-preview]"); if (!btn) return;

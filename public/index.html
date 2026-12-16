@@ -11,41 +11,65 @@
 </head>
 <body>
 <header class="topbar">
-<a class="brand" href="#"><img src="/assets/logo-a.svg" alt="A" class="brand-logo"><span><strong>ALBERT <b>DEV CODE</b></strong><small>Digital Experience & Creative Technology</small></span></a>
-<div class="social-quick"><a href="https://whatsapp.com/channel/0029Vb70AoI17EmulAs9Lp3I" target="_blank" rel="noopener">Canal WhatsApp</a><a href="https://chat.whatsapp.com/JUTbzqEtGb6DjTBSk9ZPI0?s=cl&p=a&iam=2" target="_blank" rel="noopener">Grupo WhatsApp</a><a href="https://www.tiktok.com/@albert.drak?_r=1&_t=ZS-9C7PI6Jkc5w" target="_blank" rel="noopener">TikTok</a></div>
-<nav class="main-nav"><a class="active" href="#catalogo">⌂ <span>Inicio</span></a><a href="#catalogo" data-jump="free">🎁 <span>Gratuitos</span></a><a href="#catalogo" data-jump="premium">👑 <span>Premium</span></a><a href="#catalogo" data-jump="custom">✨ <span>Personalizados</span></a><a href="#bots">🤖 <span>Bots</span></a><a href="#ideas">💡 <span>Ideas</span></a></nav>
-<div class="header-tools"><a href="#catalogo" aria-label="Buscar">⌕</a><button id="menuBtn" aria-label="Abrir menú">☾</button></div>
+  <div class="header-inner wrap">
+    <a class="brand" href="#"><img src="/assets/logo-a.svg" alt="A" class="brand-logo"><span><strong>ALBERT <b>DEV CODE</b></strong><small>Digital Experience & Creative Technology</small></span></a>
+    <div class="social-quick" aria-label="Redes oficiales">
+      <a href="https://whatsapp.com/channel/0029Vb70AoI17EmulAs9Lp3I" target="_blank" rel="noopener">◉ Canal WhatsApp</a>
+      <a href="https://chat.whatsapp.com/JUTbzqEtGb6DjTBSk9ZPI0?s=cl&p=a&iam=2" target="_blank" rel="noopener">◎ Grupo WhatsApp</a>
+      <a href="https://www.tiktok.com/@alberto.drak?_r=1&_t=ZS-9C7PI6Jkc5w" target="_blank" rel="noopener">♪ TikTok</a>
+    </div>
+    <nav class="main-nav" aria-label="Navegación principal">
+      <a href="#gratuitos" data-jump="free">Gratuitos</a><a href="#premium" data-jump="premium">Premium</a><a href="#personalizados" data-jump="custom">Personalizados</a><a href="#bots">Bots</a><a href="#contacto">Contáctanos</a>
+    </nav>
+  </div>
 </header>
 <main>
-<section class="hero">
-<div class="hero-copy">
-<div class="welcome"><span>★</span> Bienvenido a ALBERT DEV CODE</div>
-<h1>ALBERT <em>DEV CODE</em></h1><h2>Digital Experience & Creative Technology</h2>
-<p>Creamos experiencias HTML, páginas personalizadas y bots de WhatsApp con inteligencia artificial. Tu idea puede convertirse en un proyecto digital real.</p>
-<div class="hero-actions"><a class="btn btn-primary" href="#catalogo">➤ &nbsp; Explorar Catálogo <b>→</b></a><a class="btn btn-glass" id="heroWhatsApp" href="#contacto">◉ &nbsp; Consultar por WhatsApp</a></div>
-<div class="trust-row"><span>⚡ HTML interactivos</span><span>✦ Diseños a medida</span><span>🤖 Bots inteligentes</span><span>💜 Atención personalizada</span></div>
-</div>
-<div class="hero-visual"><img src="/assets/hero-robot.jpg" alt="Robot creativo de ALBERT DEV CODE" loading="eager"><div class="visual-glow"></div></div>
+<section class="hero redesign-hero wrap">
+  <div class="hero-copy">
+    <div class="welcome"><span>✦</span> ESTUDIO DIGITAL CREATIVO</div>
+    <h1>Ideas que se vuelven <em>experiencias.</em></h1>
+    <p>Explora proyectos HTML gratuitos, diseños premium, creaciones personalizadas y bots inteligentes desarrollados para hacer realidad tus ideas.</p>
+    <div class="hero-actions"><a class="btn btn-primary" href="#gratuitos">Explorar proyectos <b>→</b></a><a class="btn btn-glass" href="#contacto">Cuéntanos tu idea</a></div>
+  </div>
+  <div class="hero-visual"><img src="/assets/hero-robot.jpg" alt="Universo creativo de ALBERT DEV CODE" loading="eager"></div>
 </section>
 <div class="neon-divider"><span>★</span></div>
 <section class="catalog-redesign wrap" id="catalogo">
 <div class="section-title"><div class="eyebrow">EXPLORA Y DESCUBRE</div><h2>Tu próxima experiencia <em>empieza aquí.</em></h2><p>Primero encuentra proyectos gratuitos. También puedes explorar diseños premium o pedir uno hecho especialmente para ti.</p></div>
 <div class="catalog-tabs" id="filters" role="tablist" aria-label="Categorías del catálogo">
-<button class="catalog-tab active" data-filter="free" role="tab" aria-selected="true"><span>🎁</span><b>Gratuitos</b><small>Descubre y comparte</small></button>
-<button class="catalog-tab" data-filter="premium" role="tab" aria-selected="false"><span>✦</span><b>Premium</b><small>Diseños exclusivos</small></button>
-<button class="catalog-tab" data-filter="custom" role="tab" aria-selected="false"><span>✧</span><b>Personalizados</b><small>Hechos para tu idea</small></button>
+<button id="gratuitos" class="catalog-tab active" data-filter="free" role="tab" aria-selected="true"><span>🎁</span><b>Gratuitos</b><small>Descubre y comparte</small></button>
+<button id="premium" class="catalog-tab" data-filter="premium" role="tab" aria-selected="false"><span>✦</span><b>Premium</b><small>Diseños exclusivos</small></button>
+<button id="personalizados" class="catalog-tab" data-filter="custom" role="tab" aria-selected="false"><span>✧</span><b>Personalizados</b><small>Hechos para tu idea</small></button>
 </div>
 <div class="catalog-panel-shell"><div class="catalog-panel-heading"><div><span class="eyebrow" id="catalogEyebrow">COLECCIÓN GRATUITA</span><h3 id="catalogHeading">Proyectos gratuitos</h3><p id="catalogDescription">Explora las creaciones que puedes obtener sin costo.</p></div><label class="searchbox"><span>⌕</span><input id="searchInput" placeholder="Buscar proyecto..." aria-label="Buscar proyectos"></label></div>
 <div class="product-grid" id="productGrid"><div class="loading-card">Preparando el catálogo...</div></div>
 <div class="empty-state" id="emptyState" hidden><span>✧</span><h3>Aún no hay proyectos aquí</h3><p>Estamos preparando nuevas creaciones. Vuelve pronto.</p></div></div>
 </section>
-<section class="bots-showcase" id="bots"><div class="wrap"><div class="eyebrow">ASISTENTES INTELIGENTES</div><h2>Nuestros <em>bots</em></h2><p class="bots-intro">Conoce los asistentes que forman parte de ALBERT DEV CODE. Iremos incorporando nuevos bots aquí.</p><div class="bots-grid"><article class="bot-show-card"><img src="/assets/shirley-mascot.png" alt="SHIRLEY AI"><div><span class="bot-status">ASISTENTE WEB + WHATSAPP</span><h3>SHIRLEY AI</h3><p>Asistente de ALBERT DEV CODE. Orienta sobre el catálogo, responde consultas y ofrece herramientas desde WhatsApp.</p><a href="#shirley">Conocer a Shirley →</a><button type="button" class="bot-chat-trigger" onclick="document.getElementById('shirleyChatLaunch').click()">Hablar con Shirley</button></div></article><article class="bot-show-card bot-coming"><div class="bot-symbol">✦</div><div><span class="bot-status">PRÓXIMAMENTE</span><h3>CRISS AI</h3><p>Nuevo asistente en preparación. Su presentación y funciones se publicarán aquí cuando estén listas.</p></div></article></div></div></section>
-<section class="ideas-section" id="ideas"><div class="wrap ideas-layout"><div><div class="eyebrow">TU OPINIÓN NOS AYUDA</div><h2>¿Qué te gustaría <em>ver aquí?</em></h2><p>Déjanos una idea, sugiere un nuevo HTML o cuéntanos qué bot te gustaría que creemos.</p><div class="idea-email-note">También puedes escribirnos directamente a <b>aldomacalopu@gmail.com</b></div></div><form id="ideaForm" class="idea-form"><label>Tu idea o comentario<textarea id="ideaMessage" required maxlength="2500" rows="4" placeholder="Me gustaría que agregaran..."></textarea></label><label>Tu correo (opcional)<input id="ideaEmail" type="email" maxlength="120" placeholder="tucorreo@ejemplo.com"></label><button class="btn btn-primary" type="submit">Enviar sugerencia ↗</button><small>Se abrirá tu aplicación de correo con el mensaje preparado.</small></form></div></section>
-
-<section class="feature-band" id="servicios"><div class="wrap feature-inner"><div><div class="eyebrow">CREAMOS CONTIGO</div><h2>Ideas que se convierten<br><em>en experiencias.</em></h2><p>Diseñamos páginas que sorprenden, experiencias HTML para compartir y asistentes de WhatsApp que ayudan a automatizar tareas.</p><a class="btn btn-primary" href="#contacto">Cuéntanos tu idea →</a></div><div class="service-list"><article><span>01</span><div><h3>Proyectos HTML</h3><p>Cartas digitales, invitaciones, páginas especiales y experiencias interactivas listas para probar.</p></div></article><article><span>02</span><div><h3>Diseños personalizados</h3><p>Colores, animaciones, música y contenido adaptados a la idea que quieres transmitir.</p></div></article><article><span>03</span><div><h3>Bots de WhatsApp</h3><p>Asistentes con IA, comandos, herramientas y funciones a medida para comunidades y negocios.</p></div></article></div></div></section>
-<section class="shirley-section" id="shirley"><div class="wrap shirley-layout"><div class="shirley-brand-panel"><div class="shirley-orbit"><img src="/assets/shirley-mascot.png" alt="Mascota original de SHIRLEY AI"></div><div class="eyebrow">TU ASISTENTE DIGITAL</div><h2>Ella es <em>SHIRLEY AI</em></h2><details class="shirley-more main-shirley-more"><summary>Conocer más de Shirley <span>⌄</span></summary><p>Mucho más que un bot: una asistente con inteligencia artificial que también atiende esta web, conoce los proyectos publicados y recomienda opciones según lo que necesitas. En WhatsApp ofrece herramientas integradas, ayuda en grupos y puede orientar a tus visitantes sobre los proyectos disponibles.</p><div class="shirley-pills"><span>IA conversacional</span><span>Bot de WhatsApp</span><span>Asesora del catálogo</span><span>Recomendaciones</span></div></details></div><details class="shirley-more shirley-feature-details"><summary>Ver todas las funciones de SHIRLEY AI <span>⌄</span></summary><div class="shirley-details"><article><b>✦ IA que conversa</b><p>Comprende preguntas, mantiene el contexto reciente y ofrece respuestas útiles en WhatsApp y en la web.</p></article><article><b>⇩ Herramientas integradas</b><p>En WhatsApp cuenta con utilidades para TikTok, YouTube, Facebook e Instagram.</p></article><article><b>♧ Comunidad y memoria</b><p>Puede ayudar en grupos, responder mensajes citados y recordar el contexto de conversaciones.</p></article><article><b>✧ Desarrollo a medida</b><p>En ALBERT DEV CODE creamos bots personalizados con funciones elegidas según las necesidades de cada proyecto.</p></article><div class="free-note"><strong>🎁 ¿Cómo recibes los HTML gratuitos?</strong><span>Todos los proyectos HTML gratuitos se publicarán y compartirán por nuestro canal oficial de WhatsApp. Shirley te indicará dónde encontrarlos; no se entregan individualmente por el chat de la página.</span></div></div></details></div></section>
-<section class="bot-services-band"><div class="wrap"><div class="eyebrow">SOLUCIONES DIGITALES</div><h2>Más que una página.<br><em>Un equipo para tus ideas.</em></h2><div class="bot-service-grid"><article><span>01 / HTML</span><h3>Experiencias interactivas</h3><p>Proyectos gratuitos, diseños premium y páginas creadas desde cero para ocasiones especiales.</p></article><article><span>02 / AI</span><h3>SHIRLEY AI</h3><p>Conoce el catálogo, recibe recomendaciones y consulta desde la web. También disponible como bot de WhatsApp.</p><a href="#shirley">Conocer a Shirley →</a></article><article><span>03 / BOTS</span><h3>Bots personalizados</h3><p>Automatización, inteligencia artificial y herramientas adaptadas a las funciones que necesitas.</p><a href="#contacto">Solicitar información →</a></article></div></div></section>
-<section class="contact-section" id="contacto"><div class="wrap contact-inner"><div><div class="eyebrow">HABLEMOS DE TU IDEA</div><h2>¿Qué vamos a<br><em>crear hoy?</em></h2><p>Escríbenos y conversemos sobre tu próximo proyecto digital.</p></div><a id="whatsappBtn" class="btn btn-primary" href="#" target="_blank" rel="noopener">Consultar por WhatsApp ↗</a></div></section>
+<section class="bots-showcase redesign-bots" id="bots"><div class="wrap">
+  <div class="eyebrow">TECNOLOGÍA CON PERSONALIDAD</div><h2>Asistentes <em>inteligentes</em></h2>
+  <p class="bots-intro">Conoce nuestros asistentes y descubre cómo podemos crear uno para tu comunidad o negocio.</p>
+  <div class="bots-grid">
+    <article class="bot-show-card"><img src="/assets/shirley-mascot.png" alt="SHIRLEY AI"><div><span class="bot-status">DISPONIBLE · WEB Y WHATSAPP</span><h3>SHIRLEY AI</h3><p>Asistente de ALBERT DEV CODE. Responde consultas, orienta sobre el catálogo y ofrece herramientas inteligentes.</p>
+      <details class="bot-more"><summary>Conocer funciones <span>＋</span></summary><div class="bot-more-content"><p>IA conversacional, contexto de conversación, orientación sobre proyectos, herramientas para redes sociales y funciones de administración para grupos de WhatsApp.</p><button type="button" class="bot-chat-trigger" onclick="document.getElementById('shirleyChatLaunch').click()">Hablar con Shirley ↗</button></div></details>
+    </div></article>
+    <article class="bot-show-card bot-coming"><div class="bot-symbol">✦</div><div><span class="bot-status">PRÓXIMAMENTE</span><h3>CRISS AI</h3><p>Un nuevo asistente en desarrollo. Pronto publicaremos su presentación y las funciones que tendrá.</p></div></article>
+  </div>
+  <div class="bots-custom-note"><span>✧</span><div><b>¿Tienes una idea para tu propio bot?</b><p>Diseñamos bots de WhatsApp personalizados con herramientas y funciones adaptadas a tu proyecto.</p></div><a href="#contacto">Solicitar información →</a></div>
+</div></section>
+<section class="contact-section redesign-contact" id="contacto"><div class="wrap">
+  <div class="contact-heading"><div class="eyebrow">EL SIGUIENTE PASO EMPIEZA AQUÍ</div><h2>Hablemos de <em>tu idea.</em></h2><p>Cuéntanos qué proyecto tienes en mente, deja una sugerencia o ponte en contacto con nosotros.</p></div>
+  <div class="contact-grid">
+    <div class="contact-card"><span class="contact-icon">✦</span><h3>Contacto directo</h3><p>Para consultas sobre diseños, proyectos y bots personalizados.</p><a id="whatsappBtn" class="btn btn-primary" href="#" target="_blank" rel="noopener">Escribir por WhatsApp ↗</a><div class="contact-email">Correo: <b>aldomacalopu@gmail.com</b></div>
+      <div class="contact-social"><a href="https://whatsapp.com/channel/0029Vb70AoI17EmulAs9Lp3I" target="_blank" rel="noopener">Canal WhatsApp ↗</a><a href="https://chat.whatsapp.com/JUTbzqEtGb6DjTBSk9ZPI0?s=cl&p=a&iam=2" target="_blank" rel="noopener">Grupo WhatsApp ↗</a><a href="https://www.tiktok.com/@alberto.drak?_r=1&_t=ZS-9C7PI6Jkc5w" target="_blank" rel="noopener">TikTok ↗</a></div>
+    </div>
+    <form id="ideaForm" class="idea-form"><div class="form-kicker">BUZÓN DE IDEAS</div><h3>Déjanos un mensaje</h3><p>Tu opinión nos ayuda a crear mejores experiencias.</p>
+      <label>Tu nombre (opcional)<input id="ideaName" maxlength="80" placeholder="¿Cómo te llamas?"></label>
+      <label>Tu correo (opcional)<input id="ideaEmail" type="email" maxlength="120" placeholder="tucorreo@ejemplo.com"></label>
+      <label>Tu idea o comentario<textarea id="ideaMessage" required maxlength="2500" rows="4" placeholder="Me gustaría que agregaran..."></textarea></label>
+      <button class="btn btn-primary" type="submit" id="ideaSubmit">Enviar desde la página ↗</button><small id="ideaStatus" role="status">Tu mensaje se enviará directamente; no se abrirá otra aplicación.</small>
+    </form>
+  </div>
+</div></section>
 </main>
 <footer class="footer wrap"><a class="brand" href="#"><img src="/assets/logo-a.svg" alt="" class="brand-logo"><span><strong>ALBERT <b>DEV CODE</b></strong><small>Digital Experience & Creative Technology</small></span></a><span>© <span id="year"></span> ALBERT DEV CODE. Todos los derechos reservados.</span><a href="/admin.html">Acceso administrativo ↗</a></footer>
 <div class="modal" id="previewModal" aria-hidden="true"><div class="modal-panel"><div class="modal-head"><div><span class="eyebrow">DEMOSTRACIÓN EN VIVO</span><h3 id="modalTitle">Vista previa</h3></div><div class="preview-tools"><button id="desktopView" class="device active">▰</button><button id="mobileView" class="device">▯</button><button class="close-modal" id="closeModal">×</button></div></div><div class="preview-stage"><iframe id="previewFrame" title="Demostración interactiva" sandbox="allow-scripts allow-forms allow-popups" loading="lazy"></iframe></div><div class="modal-foot"><span>Estás probando el proyecto HTML original.</span><a id="previewContact" href="#" target="_blank" rel="noopener">Consultar por WhatsApp ↗</a></div></div></div>
