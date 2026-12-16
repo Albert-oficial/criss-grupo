@@ -10,6 +10,18 @@ async function api(url, options={}) {
   return data;
 }
 function showDashboard() { loginCard.hidden = true; dashboard.hidden = false; refreshList(); }
+const categorySelect = form.querySelector('[name="category"]');
+const projectFile = document.getElementById("projectFile");
+function updateProjectRequirement() {
+  const isCustom = categorySelect.value === "custom";
+  projectFile.required = !isCustom;
+  projectFile.disabled = isCustom;
+  projectFile.value = "";
+  document.getElementById("projectField").classList.toggle("optional-field", isCustom);
+  document.getElementById("projectHelp").textContent = isCustom ? "Opcional: esta categoría publica una ficha para solicitar un diseño a medida, sin demo HTML." : "Obligatorio para gratuitos y premium. Si usa CSS, JS o imágenes, comprime todo en ZIP incluyendo index.html.";
+}
+categorySelect.addEventListener("change", updateProjectRequirement);
+updateProjectRequirement();
 document.getElementById("loginForm").addEventListener("submit", async e => {
   e.preventDefault(); loginMessage.textContent = "Verificando...";
   try {
@@ -22,10 +34,19 @@ async function refreshList() {
   try {
     const items = await api("/api/admin/products");
     document.getElementById("productCount").textContent = items.length;
-    list.innerHTML = items.length ? items.map(p => `<article class="admin-item">
-      <div class="admin-thumb">A.</div><div class="admin-meta"><strong>${esc(p.title)}</strong><small>${esc(p.category)} · ${p.published ? "Publicado" : "Oculto"} · ${esc(p.price || "Sin precio")}</small></div>
-      <div class="admin-actions"><button data-toggle="${esc(p.id)}">${p.published ? "Ocultar" : "Publicar"}</button><button class="danger" data-delete="${esc(p.id)}">Eliminar</button></div>
-    </article>`).join("") : '<p class="muted">Todavía no has publicado ningún proyecto.</p>';
+    const groups = [
+      {key:"free", title:"🎁 Gratuitos"},
+      {key:"premium", title:"👑 Premium"},
+      {key:"custom", title:"✨ Personalizados"}
+    ];
+    document.getElementById("categorySummary").innerHTML = groups.map(g => `<span>${g.title}<b>${items.filter(p=>p.category===g.key).length}</b></span>`).join("");
+    list.innerHTML = groups.map(g => {
+      const rows = items.filter(p => p.category === g.key);
+      return `<section class="admin-category"><h3>${g.title}<small>${rows.length} elemento(s)</small></h3>${rows.length ? rows.map(p => `<article class="admin-item">
+        <div class="admin-thumb">${g.key === "custom" ? "✦" : "A."}</div><div class="admin-meta"><strong>${esc(p.title)}</strong><small>${p.published ? "Publicado" : "Oculto"} · ${esc(p.price || (g.key === "free" ? "Gratis" : "Consultar"))}${g.key === "custom" ? " · Ficha de servicio" : " · HTML"}</small></div>
+        <div class="admin-actions"><button data-toggle="${esc(p.id)}">${p.published ? "Ocultar" : "Publicar"}</button><button class="danger" data-delete="${esc(p.id)}">Eliminar</button></div>
+      </article>`).join("") : '<p class="muted category-empty">Todavía no hay elementos en esta categoría.</p>'}</section>`;
+    }).join("");
   } catch(err) { list.innerHTML = `<p class="muted">${esc(err.message)}</p>`; }
 }
 function esc(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
@@ -34,7 +55,7 @@ form.addEventListener("submit", async e => {
   btn.disabled = true; btn.textContent = "Publicando..."; formMessage.textContent = "";
   try {
     const data = await api("/api/admin/products", {method:"POST",body:new FormData(form)});
-    form.reset(); formMessage.textContent = `Publicado: ${data.product.title}`;
+    form.reset(); updateProjectRequirement(); formMessage.textContent = `Publicado: ${data.product.title}`;
     await refreshList();
   } catch(err) { formMessage.textContent = err.message; }
   finally { btn.disabled = false; btn.textContent = "Publicar en el catálogo ↗"; }

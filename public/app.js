@@ -8,7 +8,7 @@ const toast = document.getElementById("toast");
 let products = [], activeFilter = "all", config = {};
 
 const labels = { free: "GRATUITO", premium: "PREMIUM", custom: "PERSONALIZADO" };
-const names = { free: "Proyecto gratuito", premium: "Proyecto premium", custom: "A pedido" };
+const names = { free: "Proyecto gratuito", premium: "Proyecto premium", custom: "Diseño personalizado" };
 function escapeHTML(value="") {
   return String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
@@ -19,7 +19,7 @@ function notify(message) {
 function waLink(product) {
   const number = (config.whatsapp || "").replace(/\D/g, "");
   if (!number) return "";
-  const message = `Hola, me interesa "${product.title}" de ALBERT CODE. ¿Me puedes dar más información?`;
+  const message = `Hola, me interesa "${product.title}" de ALBERT DEV CODE. ¿Me puedes dar más información?`;
   return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
 }
 function render() {
@@ -37,9 +37,9 @@ function render() {
       <div class="product-info">
         <span class="product-category">${names[p.category] || "Digital"}</span>
         <h3>${escapeHTML(p.title)}</h3>
-        <p>${escapeHTML(p.description || "Descubre este proyecto digital de ALBERT CODE.")}</p>
+        <p>${escapeHTML(p.description || "Descubre este proyecto digital de ALBERT DEV CODE.")}</p>
         <div class="product-bottom"><span class="price">${p.category === "free" ? "Gratis" : escapeHTML(p.price || "Consultar")}</span>
-          <div class="product-actions"><button class="mini-btn primary" data-preview="${escapeHTML(p.id)}">Ver demo ↗</button><a class="mini-btn" href="${waLink(p) || '#contacto'}" ${waLink(p) ? 'target="_blank" rel="noopener"' : ''}>Consultar</a></div>
+          <div class="product-actions">${p.category === "custom" ? `<a class="mini-btn primary" href="${waLink(p) || '#contacto'}" ${waLink(p) ? 'target="_blank" rel="noopener"' : ''}>Solicitar diseño ↗</a>` : `<button class="mini-btn primary" data-preview="${escapeHTML(p.id)}">Ver demo ↗</button><a class="mini-btn" href="${waLink(p) || '#contacto'}" ${waLink(p) ? 'target="_blank" rel="noopener"' : ''}>Consultar</a>`}</div>
         </div>
       </div>
     </article>`).join("");
@@ -52,7 +52,7 @@ async function load() {
     products = await p.json(); config = await c.json();
     render();
     const phone = (config.whatsapp || "").replace(/\D/g, "");
-    const generalWa = phone ? `https://wa.me/${phone}?text=${encodeURIComponent("Hola, quiero información sobre ALBERT CODE.")}` : "#";
+    const generalWa = phone ? `https://wa.me/${phone}?text=${encodeURIComponent("Hola, quiero información sobre ALBERT DEV CODE.")}` : "#";
     document.getElementById("whatsappBtn").href = generalWa;
     document.getElementById("heroWhatsApp").href = generalWa;
     document.getElementById("communityHint").hidden = Boolean(config.channel || config.group);
@@ -111,10 +111,47 @@ load();
   const input = document.getElementById("shirleyChatInput");
   const messages = document.getElementById("shirleyChatMessages");
   if (!launch || !panel || !form) return;
+  // Botón flotante arrastrable: permite apartarlo del acceso al panel administrativo.
+  const savedPos = (() => { try { return JSON.parse(localStorage.getItem("ac_shirley_position") || "null"); } catch { return null; } })();
+  const applyPos = (x, y) => {
+    const maxX = Math.max(8, window.innerWidth - launch.offsetWidth - 8);
+    const maxY = Math.max(8, window.innerHeight - launch.offsetHeight - 8);
+    x = Math.min(maxX, Math.max(8, x)); y = Math.min(maxY, Math.max(8, y));
+    launch.style.left = `${x}px`; launch.style.top = `${y}px`; launch.style.right = "auto"; launch.style.bottom = "auto";
+    panel.style.left = `${Math.min(Math.max(8, x + launch.offsetWidth - panel.offsetWidth), window.innerWidth - panel.offsetWidth - 8)}px`;
+    panel.style.top = `${Math.max(8, y - panel.offsetHeight - 12)}px`; panel.style.right = "auto"; panel.style.bottom = "auto";
+    try { localStorage.setItem("ac_shirley_position", JSON.stringify({x,y})); } catch {}
+  };
+  if (savedPos && Number.isFinite(savedPos.x) && Number.isFinite(savedPos.y)) applyPos(savedPos.x, savedPos.y);
+  let dragStart = null, moved = false;
+  launch.addEventListener("pointerdown", e => { if (e.button !== 0) return; dragStart = {x:e.clientX,y:e.clientY,left:launch.getBoundingClientRect().left,top:launch.getBoundingClientRect().top}; moved = false; launch.setPointerCapture(e.pointerId); });
+  launch.addEventListener("pointermove", e => { if (!dragStart) return; const dx=e.clientX-dragStart.x, dy=e.clientY-dragStart.y; if (Math.abs(dx)+Math.abs(dy)>7) moved=true; if (moved) applyPos(dragStart.left+dx, dragStart.top+dy); });
+  launch.addEventListener("pointerup", () => { if (moved) setTimeout(()=>{ moved=false; },80); dragStart=null; });
+  window.addEventListener("resize", () => { if (launch.style.left) applyPos(parseFloat(launch.style.left)||8, parseFloat(launch.style.top)||8); });
   let sessionId = localStorage.getItem("ac_shirley_session");
   if (!sessionId) { sessionId = (crypto.randomUUID ? crypto.randomUUID() : `web-${Date.now()}-${Math.random().toString(36).slice(2)}`); localStorage.setItem("ac_shirley_session", sessionId); }
-  const add = (text, who) => { const el = document.createElement("div"); el.className = `chat-bubble ${who === "user" ? "user-bubble" : "shirley-bubble"}`; el.textContent = text; messages.appendChild(el); messages.scrollTop = messages.scrollHeight; return el; };
-  launch.addEventListener("click", () => { panel.hidden = false; launch.hidden = true; input.focus(); });
+  const removeRawLinks = (value) => String(value || "")
+    .replace(/\bhttps?:\/\/[^\s<>()]+/gi, "")
+    .replace(/\bwww\.[^\s<>()]+/gi, "")
+    .replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+  const add = (text, who) => { const el = document.createElement("div"); el.className = `chat-bubble ${who === "user" ? "user-bubble" : "shirley-bubble"}`; el.textContent = who === "user" ? text : removeRawLinks(text); messages.appendChild(el); messages.scrollTop = messages.scrollHeight; return el; };
+  const addProductCards = (items) => {
+    if (!Array.isArray(items) || !items.length) return;
+    const wrap = document.createElement("div"); wrap.className = "chat-product-list";
+    items.slice(0, 4).forEach((p) => {
+      const card = document.createElement("article"); card.className = "chat-product-card";
+      if (p.cover && /^\/(?!\/)/.test(p.cover)) { const img = document.createElement("img"); img.src = p.cover; img.alt = p.title || "Proyecto ALBERT DEV CODE"; img.loading = "lazy"; card.appendChild(img); }
+      const info = document.createElement("div"); info.className = "chat-product-info";
+      const title = document.createElement("strong"); title.textContent = p.title || "Proyecto ALBERT DEV CODE";
+      const desc = document.createElement("p"); desc.textContent = p.description || "Conoce este proyecto de ALBERT DEV CODE.";
+      const price = document.createElement("small"); price.textContent = p.category === "free" ? "GRATUITO" : (p.price || "Consultar");
+      info.append(title, desc, price); card.appendChild(info);
+      if (p.demo && /^\/(?!\/)/.test(p.demo)) { const btn = document.createElement("button"); btn.type = "button"; btn.className = "chat-product-open"; btn.textContent = "Ver proyecto"; btn.addEventListener("click", () => { const modal = document.getElementById("previewModal"); const frame = document.getElementById("previewFrame"); const heading = document.getElementById("modalTitle"); if (modal && frame) { heading.textContent = p.title || "Proyecto"; frame.src = p.demo; modal.classList.add("open"); modal.setAttribute("aria-hidden", "false"); } }); card.appendChild(btn); }
+      wrap.appendChild(card);
+    });
+    messages.appendChild(wrap); messages.scrollTop = messages.scrollHeight;
+  };
+  launch.addEventListener("click", (e) => { if (moved) { e.preventDefault(); moved=false; return; } panel.hidden = false; launch.hidden = true; requestAnimationFrame(() => { const x = parseFloat(launch.style.left); const y = parseFloat(launch.style.top); if (Number.isFinite(x) && Number.isFinite(y)) { panel.style.left = `${Math.min(Math.max(8, x + launch.offsetWidth - panel.offsetWidth), window.innerWidth - panel.offsetWidth - 8)}px`; panel.style.top = `${Math.max(8, y - panel.offsetHeight - 12)}px`; } }); input.focus(); });
   close.addEventListener("click", () => { panel.hidden = true; launch.hidden = false; });
   form.addEventListener("submit", async (event) => {
     event.preventDefault(); const message = input.value.trim(); if (!message) return;
@@ -123,7 +160,13 @@ load();
     try {
       const response = await fetch("/api/shirley/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message, sessionId }) });
       const data = await response.json(); if (!response.ok) throw new Error(data.error || "No pude responder en este momento.");
-      add(data.reply || "No recibí una respuesta. Inténtalo otra vez.", "shirley");
+      const rawReply = String(data.reply || "No recibí una respuesta. Inténtalo otra vez.");
+      add(rawReply, "shirley");
+      addProductCards(data.products);
+      if (/\bhttps?:\/\/|\bwww\./i.test(rawReply)) {
+        const phone = String(config.whatsapp || "").replace(/\D/g, "");
+        if (phone) { const contact = document.createElement("a"); contact.className = "chat-contact-action"; contact.href = `https://wa.me/${phone}?text=${encodeURIComponent("Hola, necesito ayuda con ALBERT DEV CODE.")}`; contact.target = "_blank"; contact.rel = "noopener"; contact.textContent = "Contactar con el equipo"; messages.appendChild(contact); messages.scrollTop = messages.scrollHeight; }
+      }
     } catch (error) { add(error.message || "No pude conectar con Shirley. Inténtalo más tarde.", "shirley"); }
     finally { typing.remove(); input.disabled = false; input.focus(); }
   });
