@@ -17,9 +17,12 @@ function notify(message) {
   setTimeout(() => toast.classList.remove("show"), 2600);
 }
 function waLink(product) {
-  const number = (config.whatsapp || "").replace(/\D/g, "");
+  if (product.category === "free") return config.channel || "https://whatsapp.com/channel/0029Vb70AoI17EmulAs9Lp3I";
+  const number = (config.whatsapp || "51925341295").replace(/\D/g, "");
   if (!number) return "";
-  const message = `Hola, me interesa "${product.title}" de ALBERT DEV CODE. ¿Me puedes dar más información?`;
+  const message = product.category === "custom"
+    ? `Hola, quiero solicitar un HTML personalizado: "${product.title}". Me gustaría explicar mi idea.`
+    : `Hola, me interesa el HTML premium "${product.title}" de ALBERT DEV CODE. ¿Me puedes informar sobre precio y disponibilidad?`;
   return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
 }
 function render() {
@@ -39,7 +42,7 @@ function render() {
         <h3>${escapeHTML(p.title)}</h3>
         <p>${escapeHTML(p.description || "Descubre este proyecto digital de ALBERT DEV CODE.")}</p>
         <div class="product-bottom"><span class="price">${p.category === "free" ? "Gratis" : escapeHTML(p.price || "Consultar")}</span>
-          <div class="product-actions">${p.category === "custom" ? `<a class="mini-btn primary" href="${waLink(p) || '#contacto'}" ${waLink(p) ? 'target="_blank" rel="noopener"' : ''}>Solicitar diseño ↗</a>` : `<button class="mini-btn primary" data-preview="${escapeHTML(p.id)}">Ver demo ↗</button><a class="mini-btn" href="${waLink(p) || '#contacto'}" ${waLink(p) ? 'target="_blank" rel="noopener"' : ''}>Consultar</a>`}</div>
+          <div class="product-actions">${p.category === "custom" ? `<a class="mini-btn primary" href="${waLink(p) || '#contacto'}" target="_blank" rel="noopener">Solicitar diseño ↗</a>` : `<button class="mini-btn primary" data-preview="${escapeHTML(p.id)}">Ver demo ↗</button><a class="mini-btn" href="${waLink(p) || '#contacto'}" target="_blank" rel="noopener">${p.category === "free" ? "Obtener gratis ↗" : "Consultar premium ↗"}</a>`}</div>
         </div>
       </div>
     </article>`).join("");
@@ -151,6 +154,13 @@ load();
     });
     messages.appendChild(wrap); messages.scrollTop = messages.scrollHeight;
   };
+  const addAction = (action) => {
+    if (!action || !action.url) return;
+    const link = document.createElement("a"); link.className = "chat-contact-action";
+    link.href = action.url; link.target = "_blank"; link.rel = "noopener noreferrer";
+    link.textContent = action.label || (action.type === "channel" ? "Ir al canal de WhatsApp" : "Hablar con Albert por WhatsApp");
+    messages.appendChild(link); messages.scrollTop = messages.scrollHeight;
+  };
   launch.addEventListener("click", (e) => { if (moved) { e.preventDefault(); moved=false; return; } panel.hidden = false; launch.hidden = true; document.body.classList.add("chat-open");
     if (window.innerWidth > 760) requestAnimationFrame(() => { const x = parseFloat(launch.style.left); const y = parseFloat(launch.style.top); if (Number.isFinite(x) && Number.isFinite(y)) { panel.style.left = `${Math.min(Math.max(8, x + launch.offsetWidth - panel.offsetWidth), window.innerWidth - panel.offsetWidth - 8)}px`; panel.style.top = `${Math.max(8, y - panel.offsetHeight - 12)}px`; } });
     if (window.innerWidth > 760) input.focus(); });
@@ -169,7 +179,8 @@ load();
       const rawReply = String(data.reply || "No recibí una respuesta. Inténtalo otra vez.");
       add(rawReply, "shirley");
       addProductCards(data.products);
-      if (/\bhttps?:\/\/|\bwww\./i.test(rawReply)) {
+      addAction(data.action);
+      if (!data.action && /\bhttps?:\/\/|\bwww\./i.test(rawReply)) {
         const phone = String(config.whatsapp || "").replace(/\D/g, "");
         if (phone) { const contact = document.createElement("a"); contact.className = "chat-contact-action"; contact.href = `https://wa.me/${phone}?text=${encodeURIComponent("Hola, necesito ayuda con ALBERT DEV CODE.")}`; contact.target = "_blank"; contact.rel = "noopener"; contact.textContent = "Contactar con el equipo"; messages.appendChild(contact); messages.scrollTop = messages.scrollHeight; }
       }
