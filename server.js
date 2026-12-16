@@ -139,11 +139,19 @@ app.post("/api/shirley/chat", async (req, res) => {
   try {
     const upstream = await fetch(`${botUrl}/api/web-chat`, {
       method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${apiKey}` },
-      body: JSON.stringify({ message, sessionId, catalog: readCatalog().filter(p => p.published !== false).slice(0, 30).map(p => ({ title: p.title, description: p.description, category: p.category, price: p.price, demo: p.demo })), channelUrl: process.env.CHANNEL_URL || "" }), signal: AbortSignal.timeout(25_000)
+      body: JSON.stringify({ message, sessionId, catalog: readCatalog().filter(p => p.published !== false).slice(0, 30).map(p => ({ title: p.title, description: p.description, category: p.category, price: p.price, demo: p.demo, cover: p.cover })), channelUrl: process.env.CHANNEL_URL || "" }), signal: AbortSignal.timeout(25_000)
     });
     const data = await upstream.json().catch(() => ({}));
     if (!upstream.ok) return res.status(upstream.status >= 500 ? 502 : upstream.status).json({ error: data.error || "Shirley no pudo responder en este momento." });
-    res.json({ reply: String(data.reply || "").slice(0, 5000) });
+    const reply = String(data.reply || "").slice(0, 5000);
+    // Devuelve fichas visuales para los productos que Shirley menciona.
+    const replyLower = reply.toLocaleLowerCase("es");
+    const mentionedProducts = readCatalog().filter(p => p.published !== false && p.title && replyLower.includes(String(p.title).toLocaleLowerCase("es"))).slice(0, 4).map(p => ({
+      id: String(p.id || ""), title: String(p.title || "").slice(0, 90),
+      description: String(p.description || "").slice(0, 220), category: p.category,
+      price: String(p.price || "Consultar").slice(0, 40), cover: String(p.cover || ""), demo: String(p.demo || "")
+    }));
+    res.json({ reply, products: mentionedProducts });
   } catch (error) {
     console.error("Error conectando con SHIRLEY AI:", error.message);
     res.status(502).json({ error: "No se pudo conectar con Shirley. Inténtalo nuevamente en unos minutos." });
@@ -182,19 +190,20 @@ app.post("/api/admin/products", requireAdmin, upload.fields([
 ]), (req, res) => {
   const projectFile = req.files?.project?.[0];
   const coverFile = req.files?.cover?.[0];
-  if (!projectFile) return res.status(400).json({ error: "Selecciona un archivo .html o .zip." });
 
   const title = cleanText(req.body.title, 90);
   const description = cleanText(req.body.description, 500);
   const category = ["free", "premium", "custom"].includes(req.body.category) ? req.body.category : "free";
   const price = cleanText(req.body.price, 30);
   if (!title) return res.status(400).json({ error: "Escribe el nombre del producto." });
+  if (category !== "custom" && !projectFile) return res.status(400).json({ error: "Para proyectos gratuitos o premium, selecciona un archivo .html o .zip." });
 
   const id = `${safeId(title)}-${crypto.randomBytes(3).toString("hex")}`;
   const destination = path.join(PROJECTS, id);
-  fs.mkdirSync(destination, { recursive: true });
+  if (projectFile) fs.mkdirSync(destination, { recursive: true });
 
   try {
+    if (projectFile) {
     const original = projectFile.originalname.toLowerCase();
     if (original.endsWith(".html") || original.endsWith(".htm")) {
       fs.copyFileSync(projectFile.path, path.join(destination, "index.html"));
@@ -226,7 +235,8 @@ app.post("/api/admin/products", requireAdmin, upload.fields([
       throw new Error("El archivo debe ser .html o .zip.");
     }
 
-    if (!fs.existsSync(path.join(destination, "index.html"))) throw new Error("No se encontró index.html.");
+    if (projectFile && !fs.existsSync(path.join(destination, "index.html"))) throw new Error("No se encontró index.html.");
+    }
     let cover = "";
     if (coverFile) {
       const ext = path.extname(coverFile.originalname).toLowerCase();
@@ -239,7 +249,7 @@ app.post("/api/admin/products", requireAdmin, upload.fields([
     const item = {
       id, title, description, category, price,
       cover,
-      demo: `/demos/${id}/index.html`,
+      demo: projectFile ? `/demos/${id}/index.html` : "",
       published: true,
       createdAt: new Date().toISOString()
     };
@@ -251,7 +261,7 @@ app.post("/api/admin/products", requireAdmin, upload.fields([
     fs.rmSync(destination, { recursive: true, force: true });
     res.status(400).json({ error: error.message || "No se pudo procesar el proyecto." });
   } finally {
-    try { fs.unlinkSync(projectFile.path); } catch {}
+    if (projectFile) try { fs.unlinkSync(projectFile.path); } catch {}
     if (coverFile) try { fs.unlinkSync(coverFile.path); } catch {}
   }
 });
@@ -302,4 +312,4 @@ app.use("/demos", express.static(PROJECTS, {
 app.get("/health", (req, res) => res.json({ ok: true }));
 app.use((req, res) => res.sendFile(path.join(ROOT, "public", "index.html")));
 
-app.listen(PORT, () => console.log(`ALBERT CODE activo en puerto ${PORT}`));
+app.listen(PORT, () => console.log(`ALBERT DEV CODE activo en puerto ${PORT}`));

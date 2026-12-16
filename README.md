@@ -1,9 +1,9 @@
-# ALBERT CODE — catálogo digital
+# ALBERT DEV CODE — catálogo digital
 
 Proyecto inicial Node.js + Express listo para publicar en Render.
 
 ## Diseño visual actualizado
-- Estética negra con acentos morados neón inspirada en la referencia de ALBERT CODE.
+- Estética negra con acentos morados neón inspirada en la referencia de ALBERT DEV CODE.
 - Logotipo vectorial con la letra A, ilustración del robot y tarjetas de catálogo.
 - Animaciones discretas (hover y brillo), sin fondos de partículas ni efectos pesados.
 - Tres productos de demostración de ejemplo se cargan en el primer inicio; puedes editarlos o eliminarlos desde `/admin.html`.
@@ -37,7 +37,7 @@ Proyecto inicial Node.js + Express listo para publicar en Render.
 - `GROUP_URL`: enlace de invitación del grupo.
 - `SITE_URL`: dirección pública de esta página.
 - `SHIRLEY_BOT_URL`: URL base del servicio Render donde está desplegada SHIRLEY AI, por ejemplo `https://tu-bot.onrender.com` (sin `/` al final).
-- `SHIRLEY_WEB_API_KEY`: secreto compartido entre ALBERT CODE y SHIRLEY AI. Debe ser exactamente el mismo en ambos servicios.
+- `SHIRLEY_WEB_API_KEY`: secreto compartido entre ALBERT DEV CODE y SHIRLEY AI. Debe ser exactamente el mismo en ambos servicios.
 
 No compartas `ADMIN_PASSWORD` ni `SESSION_SECRET`.
 
@@ -70,10 +70,10 @@ No compartas `ADMIN_PASSWORD` ni `SESSION_SECRET`.
 
 ## Conexión con SHIRLEY AI
 
-El chat web consulta el servicio existente de SHIRLEY AI. Configura en Render de ALBERT CODE:
+El chat web consulta el servicio existente de SHIRLEY AI. Configura en Render de ALBERT DEV CODE:
 - `SHIRLEY_BOT_URL`: URL base del servicio Render de SHIRLEY AI, sin barra final.
 - `SHIRLEY_WEB_API_KEY`: secreto compartido con el servicio de SHIRLEY AI.
 
-En Render de SHIRLEY AI configura la misma variable `SHIRLEY_WEB_API_KEY`. El servidor de ALBERT CODE envía el catálogo publicado y el enlace `CHANNEL_URL` en cada consulta, por lo que SHIRLEY puede recomendar productos vigentes. Nunca pongas la clave en archivos de `public/` ni la subas a GitHub.
+En Render de SHIRLEY AI configura la misma variable `SHIRLEY_WEB_API_KEY`. El servidor de ALBERT DEV CODE envía el catálogo publicado y el enlace `CHANNEL_URL` en cada consulta, por lo que SHIRLEY puede recomendar productos vigentes. Nunca pongas la clave en archivos de `public/` ni la subas a GitHub.
 
 El ZIP incluye el archivo actualizado del bot en `SHIRLEY_AI_ACTUALIZADO/index.js`. Reemplaza el `index.js` del repositorio del bot solo después de guardar una copia de seguridad. Se conserva el flujo Baileys y las funciones existentes; se añade un endpoint privado `/api/web-chat`.
