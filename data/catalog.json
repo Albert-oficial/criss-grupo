@@ -1,5 +1,16 @@
 [
   {
+    "id": "carta-de-amor-v1-85315e",
+    "title": "Carta de amor v1",
+    "description": "",
+    "category": "custom",
+    "price": "",
+    "cover": "/media/covers/carta-de-amor-v1-85315e.png",
+    "demo": "",
+    "published": true,
+    "createdAt": "2026-12-16T23:25:19.898Z"
+  },
+  {
     "id": "carta-stitch-demo",
     "title": "Carta Romántica de Ejemplo",
     "description": "Una carta interactiva de muestra con detalles y animaciones suaves.",
