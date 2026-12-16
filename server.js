@@ -120,7 +120,7 @@ app.get("/api/config", (req, res) => {
   res.json({
     whatsapp: process.env.WHATSAPP_NUMBER || "51925341295",
     channel: process.env.CHANNEL_URL || "https://whatsapp.com/channel/0029Vb70AoI17EmulAs9Lp3I",
-    group: process.env.GROUP_URL || ""
+    group: process.env.GROUP_URL || "https://chat.whatsapp.com/JUTbzqEtGb6DjTBSk9ZPI0?s=cl&p=a&iam=2"
   });
 });
 

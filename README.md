@@ -98,3 +98,11 @@ Si el chat falla, revisa los logs del servicio en Render: esta versión registra
 - Esto es recuperación de información de la web (RAG ligero), no entrenamiento permanente del modelo: Shirley no aprende datos privados de visitantes ni modifica sus propios parámetros.
 
 **Importante:** para que Shirley conozca un producto nuevo, publícalo desde el panel y completa su título, categoría, precio y descripción. El contenido de páginas externas o privadas no se rastrea automáticamente.
+
+## Rediseño del catálogo (diciembre 2026)
+- La portada muestra enlaces rápidos al canal, grupo de WhatsApp y TikTok oficial.
+- El catálogo inicia en Gratuitos y cambia con transición lateral entre Gratuitos, Premium y Personalizados.
+- Se añadieron apartados independientes de Bots y de Ideas/Comentarios.
+- Las sugerencias abren el correo del visitante con destino a `aldomacalopu@gmail.com`.
+- El grupo oficial se configura por defecto en `GROUP_URL` si no se define la variable.
+- En el panel admin, la descripción del proyecto está dentro de un desplegable para mantener el formulario compacto.
