@@ -32,14 +32,15 @@ Proyecto inicial Node.js + Express listo para publicar en Render.
 ## Variables de entorno
 - `ADMIN_PASSWORD`: contraseña privada del panel.
 - `SESSION_SECRET`: cadena larga y aleatoria para firmar la cookie de administrador.
-- `WHATSAPP_NUMBER`: número internacional solo con dígitos, incluyendo código de país. Para Perú comienza con 51. No pongas `+`.
-- `CHANNEL_URL`: enlace de invitación del canal de WhatsApp.
+- `GEMINI_API_KEY_1` hasta `GEMINI_API_KEY_8`: pool opcional de hasta ocho claves privadas de Gemini. Shirley prueba otra clave si Gemini devuelve un error de cuota/límite (HTTP 429 o `RESOURCE_EXHAUSTED`). Configura las claves solo en Render; nunca las pongas en `public/` ni en GitHub.
+- `GEMINI_API_KEY`: compatibilidad con la configuración antigua de una sola clave; se usa únicamente si no hay ninguna clave numerada configurada.
+- `GEMINI_MODEL`: opcional. Por defecto usa `gemini-3.8-flash` para respuestas ágiles.
+- `WHATSAPP_NUMBER`: número internacional solo con dígitos, incluyendo código de país. Para Perú comienza con 51. El proyecto trae configurado el contacto indicado por el propietario (`51925341295`); puedes reemplazarlo aquí.
+- `CHANNEL_URL`: enlace de invitación del canal de WhatsApp. Si no se configura, se utiliza el canal oficial ya indicado por el propietario.
 - `GROUP_URL`: enlace de invitación del grupo.
 - `SITE_URL`: dirección pública de esta página.
-- `SHIRLEY_BOT_URL`: URL base del servicio Render donde está desplegada SHIRLEY AI, por ejemplo `https://tu-bot.onrender.com` (sin `/` al final).
-- `SHIRLEY_WEB_API_KEY`: secreto compartido entre ALBERT DEV CODE y SHIRLEY AI. Debe ser exactamente el mismo en ambos servicios.
 
-No compartas `ADMIN_PASSWORD` ni `SESSION_SECRET`.
+No compartas `ADMIN_PASSWORD`, `SESSION_SECRET` ni `GEMINI_API_KEY`.
 
 ## Publicar en Render
 1. Sube estos archivos a un repositorio privado de GitHub.
@@ -47,10 +48,9 @@ No compartas `ADMIN_PASSWORD` ni `SESSION_SECRET`.
 3. Build Command: `npm install`.
 4. Start Command: `npm start`.
 5. Añade `ADMIN_PASSWORD` y `SESSION_SECRET` en Environment.
-6. Añade `WHATSAPP_NUMBER`, `CHANNEL_URL` y `GROUP_URL` cuando tengas los enlaces.
+6. Añade `GEMINI_API_KEY_1`, `GEMINI_API_KEY_2` ... hasta `GEMINI_API_KEY_8` en Environment (puedes empezar con menos y completar después). Opcionalmente configura `GEMINI_MODEL`, `WHATSAPP_NUMBER` y `CHANNEL_URL`.
 7. Añade un Persistent Disk montado en `/opt/render/project/src/storage`. Si utilizas el `render.yaml`, revisa el plan y el disco al crear el servicio.
-8. Para conectar el chat web, sigue `INTEGRACION_SHIRLEY_AI/README.md` y configura `SHIRLEY_BOT_URL` y `SHIRLEY_WEB_API_KEY` en este servicio.
-9. Abre `https://TU-SERVICIO.onrender.com/admin.html` para iniciar sesión.
+8. Abre `https://TU-SERVICIO.onrender.com/admin.html` para iniciar sesión.
 
 ## Cómo subir proyectos
 - Un único HTML: sube el archivo `.html`; se guardará como `index.html`.
@@ -68,12 +68,14 @@ No compartas `ADMIN_PASSWORD` ni `SESSION_SECRET`.
 - Para un emprendimiento con ventas reales conviene añadir base de datos, backups y pagos antes de aceptar pedidos a escala.
 
 
-## Conexión con SHIRLEY AI
+## SHIRLEY AI en la página web
 
-El chat web consulta el servicio existente de SHIRLEY AI. Configura en Render de ALBERT DEV CODE:
-- `SHIRLEY_BOT_URL`: URL base del servicio Render de SHIRLEY AI, sin barra final.
-- `SHIRLEY_WEB_API_KEY`: secreto compartido con el servicio de SHIRLEY AI.
+La asistente de la página utiliza Gemini directamente desde `server.js`. Es independiente del bot de WhatsApp, que conserva sus funciones y despliegue por separado.
 
-En Render de SHIRLEY AI configura la misma variable `SHIRLEY_WEB_API_KEY`. El servidor de ALBERT DEV CODE envía el catálogo publicado y el enlace `CHANNEL_URL` en cada consulta, por lo que SHIRLEY puede recomendar productos vigentes. Nunca pongas la clave en archivos de `public/` ni la subas a GitHub.
-
-El ZIP incluye el archivo actualizado del bot en `SHIRLEY_AI_ACTUALIZADO/index.js`. Reemplaza el `index.js` del repositorio del bot solo después de guardar una copia de seguridad. Se conserva el flujo Baileys y las funciones existentes; se añade un endpoint privado `/api/web-chat`.
+- Configura `GEMINI_API_KEY_1` hasta `GEMINI_API_KEY_8` en las variables de entorno de Render para ALBERT DEV CODE. También se admite `GEMINI_API_KEY` como compatibilidad de una sola clave.
+- El modelo predeterminado es `gemini-3.8-flash`; puedes cambiarlo mediante `GEMINI_MODEL`.
+- Las preguntas frecuentes de obtención gratuita y consultas premium/personalizadas se resuelven mediante respuestas rápidas sin esperar una llamada a Gemini.
+- Las preguntas de catálogo y consultas generales se envían a Gemini con contexto del catálogo publicado. Las respuestas idénticas se guardan en caché durante cinco minutos. Si una clave llega al límite de cuota, Shirley intenta automáticamente la siguiente.
+- Importante: ocho claves NO significan automáticamente ocho veces más cuota. Las claves creadas dentro del mismo proyecto de Google AI Studio normalmente comparten los límites de ese proyecto. Para disponer de cuotas independientes, Google debe asignar límites independientes a los proyectos/cuentas correspondientes; respeta siempre sus condiciones y límites.
+- Los HTML gratuitos dirigen al canal oficial de WhatsApp. Los premium y personalizados dirigen al contacto privado configurado.
+- La clave Gemini permanece en el servidor y no se envía al navegador.

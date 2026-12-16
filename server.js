@@ -118,43 +118,130 @@ const upload = multer({
 
 app.get("/api/config", (req, res) => {
   res.json({
-    whatsapp: process.env.WHATSAPP_NUMBER || "",
-    channel: process.env.CHANNEL_URL || "",
+    whatsapp: process.env.WHATSAPP_NUMBER || "51925341295",
+    channel: process.env.CHANNEL_URL || "https://whatsapp.com/channel/0029Vb70AoI17EmulAs9Lp3I",
     group: process.env.GROUP_URL || ""
   });
 });
 
 const chatRateLimits = new Map();
+const chatSessions = new Map();
+const quickReplyCache = new Map();
+let geminiKeyCursor = 0;
+const DEFAULT_CHANNEL = "https://whatsapp.com/channel/0029Vb70AoI17EmulAs9Lp3I";
+const DEFAULT_PHONE = "51925341295";
+const normalize = value => String(value || "").toLocaleLowerCase("es").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+function routeQuickIntent(message, catalog) {
+  const text = normalize(message);
+  const channel = process.env.CHANNEL_URL || DEFAULT_CHANNEL;
+  const phone = String(process.env.WHATSAPP_NUMBER || DEFAULT_PHONE).replace(/\D/g, "");
+  if (/\b(gratis|gratuito|gratuita|free|obtener gratis|conseguir gratis|html gratis)\b/.test(text)) {
+    return { reply: `¡Claro! 💜 Los proyectos gratuitos de ALBERT DEV CODE se comparten directamente en nuestro canal oficial de WhatsApp. Entra aquí para conseguirlos: ${channel}`, action: { type: "channel", url: channel, label: "Obtener HTML gratis en el canal" }, products: catalog.filter(p => p.category === "free").slice(0, 3) };
+  }
+  if (/\b(premium|primion|personalizad[oa]s?|a medida|encargar|comprar|adquirir|quiero uno|hacerme un html|crear un html para mi|precio|pedido)\b/.test(text)) {
+    const detail = /personalizad|a medida|encargar|hacerme|crear un html/.test(text) ? "Hola, quiero solicitar un HTML personalizado de ALBERT DEV CODE. Me gustaría explicar mi idea." : "Hola, me interesa un HTML premium de ALBERT DEV CODE. Quisiera consultar disponibilidad y precio.";
+    const url = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(detail)}` : "";
+    return { reply: "¡Perfecto! 💜 Para coordinar un HTML premium o personalizado, escríbele directamente a Albert por WhatsApp. Allí podrán conversar sobre tu idea, precio y detalles.", action: url ? { type: "contact", url, label: "Hablar con Albert por WhatsApp" } : null, products: [] };
+  }
+  if (/\b(hola|buenas|buenos dias|buenas tardes|buenas noches|hey)\b/.test(text) && text.length < 55) {
+    return { reply: "¡Hola! 💜 Soy Shirley, la asistente de ALBERT DEV CODE. Puedo ayudarte a encontrar HTML gratuitos, conocer diseños premium o solicitar un proyecto personalizado. ¿Qué te gustaría explorar?", action: null, products: [] };
+  }
+  if (/\b(canal|whatsapp|donde consigo|donde encuentro)\b/.test(text) && /gratis|html|proyecto|conseguir|obtener/.test(text)) {
+    return { reply: `Los HTML gratuitos se publican en nuestro canal oficial. Puedes entrar directamente aquí: ${channel}`, action: { type: "channel", url: channel, label: "Ir al canal de WhatsApp" }, products: catalog.filter(p => p.category === "free").slice(0, 3) };
+  }
+  return null;
+}
+
+function catalogContext(items) {
+  return items.slice(0, 24).map(p => `- ${p.title} | categoría: ${p.category} | precio: ${p.price || "Consultar"} | descripción: ${p.description || "Sin descripción"}`).join("\n");
+}
+
 app.post("/api/shirley/chat", async (req, res) => {
   const now = Date.now(); const key = req.ip || "unknown";
   const recent = (chatRateLimits.get(key) || []).filter(t => now - t < 60_000);
-  if (recent.length >= 12) return res.status(429).json({ error: "Has enviado varias consultas seguidas. Espera un minuto y vuelve a intentarlo." });
+  if (recent.length >= 20) return res.status(429).json({ error: "Has enviado varias consultas seguidas. Espera un momento y vuelve a intentarlo." });
   recent.push(now); chatRateLimits.set(key, recent);
   const message = String(req.body.message || "").trim().slice(0, 1200);
   const sessionId = String(req.body.sessionId || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 70);
   if (!message || !sessionId) return res.status(400).json({ error: "Escribe tu consulta para continuar." });
-  const botUrl = String(process.env.SHIRLEY_BOT_URL || "").replace(/\/$/, "");
-  const apiKey = process.env.SHIRLEY_WEB_API_KEY || "";
-  if (!botUrl || !apiKey) return res.status(503).json({ error: "El chat de Shirley todavía no está conectado. Puedes volver a intentarlo más tarde." });
+
+  const catalog = readCatalog().filter(p => p.published !== false);
+  const quick = routeQuickIntent(message, catalog);
+  if (quick) return res.json(quick);
+  const cacheKey = normalize(message);
+  const cached = quickReplyCache.get(cacheKey);
+  if (cached && cached.expires > now) return res.json(cached.data);
+
+  // Pool de hasta 8 claves. Se rota entre ellas y solo se pasa a la siguiente
+  // cuando Gemini indica cuota/límite agotado (HTTP 429 o RESOURCE_EXHAUSTED).
+  // Las claves nunca se envían al navegador ni se escriben en los logs.
+  const numberedKeys = Array.from({ length: 8 }, (_, i) => process.env[`GEMINI_API_KEY_${i + 1}`] || "")
+    .map(value => value.trim()).filter(Boolean);
+  const configuredKeys = [...new Set(numberedKeys)];
+  // Compatibilidad con la instalación anterior de una sola clave.
+  if (!configuredKeys.length && process.env.GEMINI_API_KEY?.trim()) configuredKeys.push(process.env.GEMINI_API_KEY.trim());
+  if (!configuredKeys.length) return res.status(503).json({ error: "Shirley necesita que configures GEMINI_API_KEY_1 a GEMINI_API_KEY_8 en Render." });
+  const model = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+  const history = (chatSessions.get(sessionId) || []).slice(-8);
+  const system = `Eres SHIRLEY, asistente virtual de ALBERT DEV CODE. Responde en español, con tono amable, claro, breve y natural. Prioriza respuestas rápidas de 1 a 4 frases. No inventes productos, precios, disponibilidad ni funciones.\nREGLAS COMERCIALES IMPORTANTES:\n- Si preguntan por HTML GRATUITOS, indícales que se obtienen en el canal oficial: ${process.env.CHANNEL_URL || DEFAULT_CHANNEL}. Nunca los derives al WhatsApp privado para pedir un gratis.\n- Si quieren HTML PREMIUM o PERSONALIZADOS, indícales que coordinen directamente con Albert por WhatsApp: https://wa.me/${String(process.env.WHATSAPP_NUMBER || DEFAULT_PHONE).replace(/\\D/g, "")}. No inventes precios ni confirmes compras.\n- Si preguntan por un producto, usa únicamente el catálogo actual que aparece abajo.\n- Eres la asistente de la página web. No ejecutas comandos ni administras grupos desde esta página. El bot de WhatsApp es un servicio separado.\nCATÁLOGO PUBLICADO:\n${catalogContext(catalog)}`;
   try {
-    const upstream = await fetch(`${botUrl}/api/web-chat`, {
-      method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${apiKey}` },
-      body: JSON.stringify({ message, sessionId, catalog: readCatalog().filter(p => p.published !== false).slice(0, 30).map(p => ({ title: p.title, description: p.description, category: p.category, price: p.price, demo: p.demo, cover: p.cover })), channelUrl: process.env.CHANNEL_URL || "" }), signal: AbortSignal.timeout(25_000)
-    });
-    const data = await upstream.json().catch(() => ({}));
-    if (!upstream.ok) return res.status(upstream.status >= 500 ? 502 : upstream.status).json({ error: data.error || "Shirley no pudo responder en este momento." });
-    const reply = String(data.reply || "").slice(0, 5000);
-    // Devuelve fichas visuales para los productos que Shirley menciona.
-    const replyLower = reply.toLocaleLowerCase("es");
-    const mentionedProducts = readCatalog().filter(p => p.published !== false && p.title && replyLower.includes(String(p.title).toLocaleLowerCase("es"))).slice(0, 4).map(p => ({
-      id: String(p.id || ""), title: String(p.title || "").slice(0, 90),
-      description: String(p.description || "").slice(0, 220), category: p.category,
+    const contents = [...history, { role: "user", parts: [{ text: message }] }];
+    let data = null;
+    let lastQuotaMessage = "";
+    const startIndex = geminiKeyCursor % configuredKeys.length;
+    for (let attempt = 0; attempt < configuredKeys.length; attempt++) {
+      const apiKey = configuredKeys[(startIndex + attempt) % configuredKeys.length];
+      let upstream;
+      try {
+        upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: { maxOutputTokens: 420, temperature: 0.55 } }),
+          signal: AbortSignal.timeout(12_000)
+        });
+      } catch (networkError) {
+        console.error("No se pudo contactar Gemini:", networkError.message);
+        return res.status(504).json({ error: "La respuesta está tardando más de lo esperado. Vuelve a intentarlo." });
+      }
+      const responseData = await upstream.json().catch(() => ({}));
+      if (upstream.ok) {
+        data = responseData;
+        geminiKeyCursor = (startIndex + attempt + 1) % configuredKeys.length;
+        break;
+      }
+      const apiStatus = String(responseData.error?.status || "").toUpperCase();
+      const apiMessage = String(responseData.error?.message || "");
+      const quotaExceeded = upstream.status === 429 || apiStatus === "RESOURCE_EXHAUSTED" || /quota|rate.?limit|resource.?exhausted/i.test(apiMessage);
+      if (quotaExceeded) {
+        lastQuotaMessage = apiMessage;
+        console.warn(`Gemini key slot ${attempt + 1} reached quota; trying the next configured key.`);
+        continue;
+      }
+      console.error("Gemini API error:", upstream.status, apiMessage || "unknown");
+      return res.status(502).json({ error: "Shirley no pudo conectarse con Gemini en este momento. Inténtalo nuevamente." });
+    }
+    if (!data) {
+      console.warn(`All ${configuredKeys.length} configured Gemini keys reached quota.`, lastQuotaMessage);
+      return res.status(503).json({ error: "Por ahora se alcanzó el límite de uso de las claves Gemini configuradas. Inténtalo más tarde." });
+    }
+    const reply = String(data.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("\n") || "").trim();
+    if (!reply) return res.status(502).json({ error: "Gemini no devolvió una respuesta. Inténtalo otra vez." });
+    chatSessions.set(sessionId, [...history, { role: "user", parts: [{ text: message }] }, { role: "model", parts: [{ text: reply }] }].slice(-10));
+    const lower = normalize(reply);
+    const mentionedProducts = catalog.filter(p => p.title && lower.includes(normalize(p.title))).slice(0, 4).map(p => ({
+      id: String(p.id || ""), title: String(p.title || "").slice(0, 90), description: String(p.description || "").slice(0, 220), category: p.category,
       price: String(p.price || "Consultar").slice(0, 40), cover: String(p.cover || ""), demo: String(p.demo || "")
     }));
-    res.json({ reply, products: mentionedProducts });
+    const payload = { reply, products: mentionedProducts };
+    quickReplyCache.set(cacheKey, { data: payload, expires: now + 5 * 60_000 });
+    if (quickReplyCache.size > 250) {
+      for (const [k, v] of quickReplyCache) if (v.expires <= now) quickReplyCache.delete(k);
+      if (quickReplyCache.size > 300) quickReplyCache.delete(quickReplyCache.keys().next().value);
+    }
+    res.json(payload);
   } catch (error) {
-    console.error("Error conectando con SHIRLEY AI:", error.message);
-    res.status(502).json({ error: "No se pudo conectar con Shirley. Inténtalo nuevamente en unos minutos." });
+    console.error("Error conectando con Gemini para SHIRLEY:", error.message);
+    res.status(504).json({ error: "La respuesta está tardando más de lo esperado. Vuelve a intentarlo." });
   }
 });
 
