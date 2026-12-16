@@ -15,10 +15,10 @@ const projectFile = document.getElementById("projectFile");
 function updateProjectRequirement() {
   const isCustom = categorySelect.value === "custom";
   projectFile.required = !isCustom;
-  projectFile.disabled = isCustom;
+  projectFile.disabled = false;
   projectFile.value = "";
   document.getElementById("projectField").classList.toggle("optional-field", isCustom);
-  document.getElementById("projectHelp").textContent = isCustom ? "Opcional: esta categoría publica una ficha para solicitar un diseño a medida, sin demo HTML." : "Obligatorio para gratuitos y premium. Si usa CSS, JS o imágenes, comprime todo en ZIP incluyendo index.html.";
+  document.getElementById("projectHelp").textContent = isCustom ? "Opcional: publica solo la ficha o adjunta un HTML/ZIP para que también tenga demo." : "Obligatorio para gratuitos y premium; opcional para personalizados. Para CSS, JS o imágenes, sube un ZIP con index.html.";
 }
 categorySelect.addEventListener("change", updateProjectRequirement);
 updateProjectRequirement();
@@ -43,7 +43,7 @@ async function refreshList() {
     list.innerHTML = groups.map(g => {
       const rows = items.filter(p => p.category === g.key);
       return `<section class="admin-category"><h3>${g.title}<small>${rows.length} elemento(s)</small></h3>${rows.length ? rows.map(p => `<article class="admin-item">
-        <div class="admin-thumb">${g.key === "custom" ? "✦" : "A."}</div><div class="admin-meta"><strong>${esc(p.title)}</strong><small>${p.published ? "Publicado" : "Oculto"} · ${esc(p.price || (g.key === "free" ? "Gratis" : "Consultar"))}${g.key === "custom" ? " · Ficha de servicio" : " · HTML"}</small></div>
+        <div class="admin-thumb">${g.key === "custom" ? "✦" : "A."}</div><div class="admin-meta"><strong>${esc(p.title)}</strong><small>${p.published ? "Publicado" : "Oculto"} · ${esc(p.price || (g.key === "free" ? "Gratis" : "Consultar"))}${p.demo ? " · Demo HTML" : g.key === "custom" ? " · Ficha de servicio" : " · HTML"}</small></div>
         <div class="admin-actions"><button data-toggle="${esc(p.id)}">${p.published ? "Ocultar" : "Publicar"}</button><button class="danger" data-delete="${esc(p.id)}">Eliminar</button></div>
       </article>`).join("") : '<p class="muted category-empty">Todavía no hay elementos en esta categoría.</p>'}</section>`;
     }).join("");
@@ -55,7 +55,7 @@ form.addEventListener("submit", async e => {
   btn.disabled = true; btn.textContent = "Publicando..."; formMessage.textContent = "";
   try {
     const data = await api("/api/admin/products", {method:"POST",body:new FormData(form)});
-    form.reset(); updateProjectRequirement(); formMessage.textContent = `Publicado: ${data.product.title}`;
+    form.reset(); updateProjectRequirement(); formMessage.textContent = `Publicado: ${data.product.title}. ${data.github?.synced ? "Copia guardada en GitHub ✓" : (data.github?.reason || "Configura GitHub en Render para guardar una copia automática.")}`;
     await refreshList();
   } catch(err) { formMessage.textContent = err.message; }
   finally { btn.disabled = false; btn.textContent = "Publicar en el catálogo ↗"; }
@@ -79,3 +79,10 @@ document.getElementById("adminList").addEventListener("click", async e => {
 document.getElementById("logoutBtn").addEventListener("click", async () => {
   await api("/api/admin/logout",{method:"POST"}); dashboard.hidden=true; loginCard.hidden=false;
 });
+
+const botForm=document.getElementById("botForm");
+async function refreshBots(){const bots=await api("/api/admin/bots");const box=document.getElementById("botList");box.innerHTML=bots.map(b=>`<article class="admin-item"><div class="admin-thumb">✦</div><div class="admin-meta"><strong>${esc(b.name)}</strong><small>${esc(b.status||"DISPONIBLE")}</small></div><div class="admin-actions"><button class="danger" data-bot-delete="${esc(b.id)}">Eliminar</button></div></article>`).join("")||'<p class="muted">Aún no hay bots añadidos.</p>'; }
+botForm?.addEventListener("submit",async e=>{e.preventDefault();const m=document.getElementById("botMessage");try{const d=await api("/api/admin/bots",{method:"POST",body:new FormData(botForm)});m.textContent=`Bot publicado: ${d.bot.name}. ${d.github?.synced ? "Guardado en GitHub ✓" : (d.github?.reason || "Configura GitHub en Render para sincronizarlo.")}`;botForm.reset();await refreshBots();}catch(err){m.textContent=err.message;}});
+document.getElementById("botList")?.addEventListener("click",async e=>{const b=e.target.closest("[data-bot-delete]");if(!b||!confirm("¿Eliminar este bot?"))return;try{await api(`/api/admin/bots/${encodeURIComponent(b.dataset.botDelete)}`,{method:"DELETE"});await refreshBots();}catch(err){alert(err.message);}});
+const oldShowDashboard=showDashboard;
+showDashboard=function(){oldShowDashboard();refreshBots().catch(()=>{});};

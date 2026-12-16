@@ -42,7 +42,7 @@ function render() {
         <h3>${escapeHTML(p.title)}</h3>
         <p>${escapeHTML(p.description || "Descubre este proyecto digital de ALBERT DEV CODE.")}</p>
         <div class="product-bottom"><span class="price">${p.category === "free" ? "Gratis" : escapeHTML(p.price || "Consultar")}</span>
-          <div class="product-actions">${p.category === "custom" ? `<a class="mini-btn primary" href="${waLink(p) || '#contacto'}" target="_blank" rel="noopener">Solicitar diseño ↗</a>` : `<button class="mini-btn primary" data-preview="${escapeHTML(p.id)}">Ver demo ↗</button><a class="mini-btn" href="${waLink(p) || '#contacto'}" target="_blank" rel="noopener">${p.category === "free" ? "Obtener gratis ↗" : "Consultar premium ↗"}</a>`}</div>
+          <div class="product-actions">${p.demo ? `<button class="mini-btn primary" data-preview="${escapeHTML(p.id)}">Ver demo ↗</button>` : ""}<a class="mini-btn ${p.demo ? "" : "primary"}" href="${waLink(p) || '#contacto'}" target="_blank" rel="noopener">${p.category === "free" ? "Obtener gratis ↗" : p.category === "custom" ? "Solicitar diseño ↗" : "Consultar premium ↗"}</a></div>
         </div>
       </div>
     </article>`).join("");
@@ -51,8 +51,11 @@ function render() {
 }
 async function load() {
   try {
-    const [p, c] = await Promise.all([fetch("/api/products"), fetch("/api/config")]);
+    const [p, c, b] = await Promise.all([fetch("/api/products"), fetch("/api/config"), fetch("/api/bots")]);
     products = await p.json(); config = await c.json();
+    const bots = await b.json();
+    const botsGrid = document.getElementById("botsGrid");
+    if (botsGrid && bots.length) botsGrid.insertAdjacentHTML("beforeend", bots.map(bot => `<article class="bot-show-card"><div class="bot-symbol">✦</div><div><span class="bot-status">${escapeHTML(bot.status || "DISPONIBLE")}</span><h3>${escapeHTML(bot.name)}</h3><p>${escapeHTML(bot.description || "Asistente de ALBERT DEV CODE.")}</p>${bot.url ? `<a class="mini-btn primary" href="${escapeHTML(bot.url)}" target="_blank" rel="noopener">Conocer bot ↗</a>` : ""}</div></article>`).join(""));
     if (config.group) { const group=document.getElementById("groupBtn"); if(group){group.href=config.group;group.hidden=false;} }
     render();
     const phone = (config.whatsapp || "").replace(/\D/g, "");
@@ -130,7 +133,9 @@ grid.addEventListener("click", e => {
   const btn = e.target.closest("[data-preview]"); if (!btn) return;
   const product = products.find(p => p.id === btn.dataset.preview); if (!product) return;
   document.getElementById("modalTitle").textContent = product.title;
-  frame.src = product.demo;
+  frame.src = "about:blank";
+  frame.setAttribute("allow", "autoplay; fullscreen");
+  requestAnimationFrame(() => { frame.src = product.demo; });
   const link = waLink(product);
   const contact = document.getElementById("previewContact");
   contact.href = link || "#contacto";
