@@ -4,9 +4,15 @@ const loginMessage = document.getElementById("loginMessage");
 const formMessage = document.getElementById("formMessage");
 const form = document.getElementById("productForm");
 async function api(url, options={}) {
-  const res = await fetch(url, { credentials:"same-origin", ...options });
+  let res;
+  try {
+    res = await fetch(url, { credentials:"same-origin", ...options });
+  } catch (error) {
+    console.error(`[ALBERT DEV CODE] No se pudo conectar con ${url}:`, error);
+    throw new Error("No se pudo conectar con Render. Revisa los Logs: busca una línea [HTTP] de esta solicitud.");
+  }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || "Ocurrió un error.");
+  if (!res.ok) throw new Error(data.error || `El servidor respondió con el estado ${res.status}.`);
   return data;
 }
 function showDashboard() { loginCard.hidden = true; dashboard.hidden = false; refreshList(); }
@@ -54,6 +60,8 @@ form.addEventListener("submit", async e => {
   e.preventDefault(); const btn = document.getElementById("publishBtn");
   btn.disabled = true; btn.textContent = "Publicando..."; formMessage.textContent = "";
   try {
+    const selectedProject = projectFile.files?.[0];
+    console.info("[ALBERT DEV CODE] Publicando producto", { category: categorySelect.value, htmlName: selectedProject?.name || null, htmlBytes: selectedProject?.size || 0 });
     const data = await api("/api/admin/products", {method:"POST",body:new FormData(form)});
     form.reset(); updateProjectRequirement(); formMessage.textContent = `Publicado: ${data.product.title}. ${data.github?.synced ? "Copia guardada en GitHub ✓" : (data.github?.pending ? "El proyecto se recibió correctamente; la copia de GitHub se está sincronizando en segundo plano." : (data.github?.reason || "Configura GitHub en Render para guardar una copia automática."))}`;
     await refreshList();
