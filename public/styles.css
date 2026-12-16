@@ -93,3 +93,45 @@
 @keyframes shirley-soft-bob{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(0,-4px,0)}}
 @media(hover:hover){.shirley-orbit:hover img{filter:drop-shadow(0 0 24px #b45cffaa)}}
 @media(hover:none){.shirley-orbit img{pointer-events:none}}
+
+
+/* Correcciones móviles solicitadas · ALBERT DEV CODE */
+@media(max-width:760px){
+  .brand strong{font-size:clamp(15px,4.25vw,19px);letter-spacing:-.65px;white-space:nowrap}
+  .brand small{font-size:7.5px;letter-spacing:0}
+  .brand{min-width:0;gap:6px}.brand>span{min-width:0}
+  .hero h1{font-size:clamp(34px,9.4vw,52px);letter-spacing:-1.8px;white-space:normal;overflow-wrap:anywhere;line-height:1.03}
+  .main-nav{z-index:150;box-shadow:0 18px 40px #000b;max-height:calc(100dvh - 90px);overflow:auto}
+  .main-nav.open{display:flex}
+}
+/* Launcher mediano: mantiene espacio libre para otros controles */
+.shirley-chat-launch{padding:7px 14px 7px 7px;gap:9px;font-size:13px}
+.shirley-chat-launch img{width:40px;height:40px}
+@media(max-width:760px){.shirley-chat-launch{right:12px;bottom:12px;padding:6px 13px 6px 6px;font-size:12px;gap:8px}.shirley-chat-launch img{width:38px;height:38px}}
+/* Chat inmersivo en móvil, con teclado: no desplaza el documento */
+.assistant-welcome-card{width:100%;align-self:stretch;padding:14px;border:1px solid #68408b;border-radius:17px;background:linear-gradient(145deg,#1b1029,#100b19);box-shadow:0 8px 24px #0005}
+.assistant-profile{display:flex;align-items:center;gap:11px;margin-bottom:10px}
+.assistant-profile img{width:54px;height:54px;object-fit:contain;border-radius:50%;background:#21133a;border:1px solid #9860c9}
+.assistant-profile div{display:grid;gap:4px}.assistant-profile strong{font:800 16px Manrope;color:#fff}.assistant-profile small{font-size:10px;color:#c6a6df}
+.assistant-welcome-card>p{font-size:13px;line-height:1.58;color:#e4d8ed;margin:7px 0 11px}
+.command-preview{border:1px solid #654184;border-radius:12px;background:#130c1d;overflow:hidden}
+.command-preview summary{cursor:pointer;list-style:none;padding:11px 12px;color:#d6a4ff;font-size:12px;font-weight:800}
+.command-preview summary::-webkit-details-marker{display:none}
+.command-group{display:grid;gap:4px;padding:9px 12px;border-top:1px solid #ffffff12}.command-group b{font-size:11px;color:#e9d5ff}.command-group span{font-size:10px;line-height:1.55;color:#cbbbd8;overflow-wrap:anywhere}.command-group code{color:#e6baff;font-size:10px}
+.command-note{display:block;padding:8px 12px;color:#a995b7;font-size:9px;line-height:1.45}
+.assistant-capabilities{display:grid;gap:6px;margin-top:11px}.assistant-capabilities span{font-size:10px;line-height:1.4;color:#d8c9e4}
+.other-bot-card{width:100%;display:flex;align-items:center;gap:11px;padding:12px;border:1px solid #3e6e9a;border-radius:15px;background:linear-gradient(120deg,#111b2d,#151022)}
+.criss-avatar{width:42px;height:42px;flex:none;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#235b9b,#7332a6);font-size:24px;color:white}
+.other-bot-card strong{font:800 13px Manrope;color:#e8dcff}.other-bot-card p{font-size:10px;line-height:1.45;color:#c7bfd4;margin:4px 0 0}
+@media(max-width:760px){
+  body.chat-open{overflow:hidden;overscroll-behavior:none}
+  .shirley-chat,.shirley-chat[hidden]{display:flex;position:fixed;inset:0!important;left:0!important;top:0!important;right:0!important;bottom:auto!important;width:100vw!important;height:var(--chat-vh,100dvh)!important;min-height:0!important;max-height:none!important;border:0;border-radius:0;z-index:9999;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);box-shadow:none;overscroll-behavior:contain}
+  .shirley-chat[hidden]{display:none!important}
+  .shirley-chat-head{height:66px;min-height:66px;flex:none;padding:8px 14px}
+  .shirley-chat-messages{min-height:0;flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:12px 12px 18px;scroll-padding-bottom:16px}
+  .shirley-chat-form{flex:none;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#0d0915;align-items:center}
+  .shirley-chat-form input{height:48px;min-height:48px;font-size:16px;padding:10px 15px;border-radius:24px;line-height:1.2;appearance:none;-webkit-appearance:none}
+  .shirley-chat-form button{width:48px;height:48px;min-width:48px;flex:none}
+  .chat-privacy-note{flex:none;margin:0;padding:0 8px 8px;background:#0d0915;font-size:9px}
+  .assistant-welcome-card{padding:12px}.assistant-profile img{width:48px;height:48px}
+}

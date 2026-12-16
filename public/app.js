@@ -151,8 +151,14 @@ load();
     });
     messages.appendChild(wrap); messages.scrollTop = messages.scrollHeight;
   };
-  launch.addEventListener("click", (e) => { if (moved) { e.preventDefault(); moved=false; return; } panel.hidden = false; launch.hidden = true; requestAnimationFrame(() => { const x = parseFloat(launch.style.left); const y = parseFloat(launch.style.top); if (Number.isFinite(x) && Number.isFinite(y)) { panel.style.left = `${Math.min(Math.max(8, x + launch.offsetWidth - panel.offsetWidth), window.innerWidth - panel.offsetWidth - 8)}px`; panel.style.top = `${Math.max(8, y - panel.offsetHeight - 12)}px`; } }); input.focus(); });
-  close.addEventListener("click", () => { panel.hidden = true; launch.hidden = false; });
+  launch.addEventListener("click", (e) => { if (moved) { e.preventDefault(); moved=false; return; } panel.hidden = false; launch.hidden = true; document.body.classList.add("chat-open");
+    if (window.innerWidth > 760) requestAnimationFrame(() => { const x = parseFloat(launch.style.left); const y = parseFloat(launch.style.top); if (Number.isFinite(x) && Number.isFinite(y)) { panel.style.left = `${Math.min(Math.max(8, x + launch.offsetWidth - panel.offsetWidth), window.innerWidth - panel.offsetWidth - 8)}px`; panel.style.top = `${Math.max(8, y - panel.offsetHeight - 12)}px`; } });
+    if (window.innerWidth > 760) input.focus(); });
+  const closeChat = () => { panel.hidden = true; launch.hidden = false; document.body.classList.remove("chat-open"); input.blur(); };
+  close.addEventListener("click", closeChat);
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !panel.hidden) closeChat(); });
+  const updateChatViewport = () => { if (window.visualViewport && window.innerWidth <= 760) document.documentElement.style.setProperty("--chat-vh", `${window.visualViewport.height}px`); };
+  window.visualViewport?.addEventListener("resize", updateChatViewport); window.visualViewport?.addEventListener("scroll", updateChatViewport); window.addEventListener("resize", updateChatViewport); updateChatViewport();
   form.addEventListener("submit", async (event) => {
     event.preventDefault(); const message = input.value.trim(); if (!message) return;
     add(message, "user"); input.value = ""; input.disabled = true;
