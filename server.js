@@ -419,10 +419,21 @@ app.post("/api/admin/logout", (req, res) => {
 
 app.get("/api/admin/products", requireAdmin, (req, res) => res.json(readCatalog()));
 
-app.post("/api/admin/products", requireAdmin, upload.fields([
-  { name: "project", maxCount: 1 },
-  { name: "cover", maxCount: 1 }
-]), async (req, res) => {
+app.post("/api/admin/products", requireAdmin, (req, res, next) => {
+  upload.fields([
+    { name: "project", maxCount: 1 },
+    { name: "cover", maxCount: 1 }
+  ])(req, res, error => {
+    if (error) {
+      console.error("[Subida de proyecto] Error al recibir archivos:", error);
+      const message = error.code === "LIMIT_FILE_SIZE"
+        ? "El archivo supera el límite permitido de 35 MB."
+        : error.message || "No se pudieron recibir los archivos.";
+      return res.status(400).json({ error: message });
+    }
+    next();
+  });
+}, async (req, res) => {
   const projectFile = req.files?.project?.[0];
   const coverFile = req.files?.cover?.[0];
 
@@ -491,8 +502,22 @@ app.post("/api/admin/products", requireAdmin, upload.fields([
     const catalog = readCatalog();
     catalog.unshift(item);
     writeCatalog(catalog);
-    const github = await syncStorageToGitHub().catch(error=>({synced:false,reason:`GitHub: ${error.message}`}));
-    res.json({ ok: true, product: item, github });
+    // Responder al navegador inmediatamente: la subida del HTML ya quedó guardada
+    // en el almacenamiento local. La sincronización con GitHub continúa en segundo plano.
+    res.status(201).json({
+      ok: true,
+      product: item,
+      github: { synced: false, pending: true, reason: "Proyecto recibido. Sincronizando copia en GitHub en segundo plano." }
+    });
+    setImmediate(async () => {
+      try {
+        const result = await syncStorageToGitHub();
+        if (result.synced) console.log(`[GitHub] Proyecto ${id} sincronizado correctamente.`);
+        else console.warn(`[GitHub] Proyecto ${id}: ${result.reason || "sin sincronización"}`);
+      } catch (error) {
+        console.error(`[GitHub] Error al sincronizar proyecto ${id}:`, error);
+      }
+    });
   } catch (error) {
     fs.rmSync(destination, { recursive: true, force: true });
     res.status(400).json({ error: error.message || "No se pudo procesar el proyecto." });
