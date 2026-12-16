@@ -121,3 +121,20 @@ En Render configura `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER` y `SMTP
 
 ## Navegación y estructura del rediseño
 La página queda organizada en cinco secciones principales: Gratuitos, Premium, Personalizados, Bots y Contáctanos. Los enlaces oficiales aparecen inmediatamente debajo del nombre de marca. La sección Bots contiene SHIRLEY AI y CRISS AI; se eliminó la sección repetida de “Conocer a Shirley” que aparecía más abajo. El formulario de ideas y el correo están al final, dentro de Contáctanos.
+
+
+## Persistencia y sincronización automática con GitHub
+
+Render conserva los archivos mientras el servicio tenga montado el disco persistente definido en `render.yaml` (`/opt/render/project/src/storage`). Además, cada publicación, cambio o eliminación puede crear un commit de respaldo en GitHub. Configura estas variables en Render:
+
+- `GITHUB_TOKEN`: token fine-grained con permiso **Contents: Read and write** únicamente sobre el repositorio de la web.
+- `GITHUB_OWNER`: usuario u organización propietaria del repositorio.
+- `GITHUB_REPO`: nombre del repositorio.
+- `GITHUB_BRANCH`: rama de despliegue (normalmente `main`).
+- `GITHUB_STORAGE_PATH`: carpeta de respaldo dentro del repositorio (por defecto `data`).
+
+No pongas el token en archivos del proyecto ni en el navegador. Si no configuras esas variables, el catálogo sigue usando el disco persistente de Render, pero no se sincroniza a GitHub.
+
+## Demos con audio y bots
+
+El visor de demos permite autoplay dentro del iframe cuando el navegador lo autoriza; el usuario debe tocar **Ver demo** para iniciar la experiencia. En Personalizados puedes publicar una ficha sin archivo o adjuntar HTML/ZIP para mostrar una demo. El panel de administración también permite añadir y quitar bots de la sección Bots.

@@ -24,6 +24,16 @@ services:
         value: ""
       - key: SITE_URL
         value: ""
+      - key: GITHUB_TOKEN
+        sync: false
+      - key: GITHUB_OWNER
+        sync: false
+      - key: GITHUB_REPO
+        sync: false
+      - key: GITHUB_BRANCH
+        value: main
+      - key: GITHUB_STORAGE_PATH
+        value: data
       - key: SHIRLEY_BOT_URL
         sync: false
       - key: SHIRLEY_WEB_API_KEY

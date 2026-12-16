@@ -14,6 +14,8 @@ const STORAGE = path.join(ROOT, "storage");
 const PROJECTS = path.join(STORAGE, "projects");
 const COVERS = path.join(STORAGE, "covers");
 const CATALOG = path.join(STORAGE, "catalog.json");
+const BOTS = path.join(STORAGE, "bots.json");
+if (!fs.existsSync(BOTS)) fs.writeFileSync(BOTS, "[]");
 
 for (const dir of [STORAGE, PROJECTS, COVERS, path.join(STORAGE, "tmp")]) fs.mkdirSync(dir, { recursive: true });
 if (!fs.existsSync(CATALOG)) fs.writeFileSync(CATALOG, JSON.stringify([
@@ -79,6 +81,36 @@ function readCatalog() {
 function writeCatalog(items) {
   fs.writeFileSync(CATALOG, JSON.stringify(items, null, 2));
 }
+
+function readBots(){try{return JSON.parse(fs.readFileSync(BOTS,"utf8"));}catch{return [];}}
+function writeBots(items){fs.writeFileSync(BOTS,JSON.stringify(items,null,2));}
+async function githubRequest(url, options={}){
+  const response=await fetch(url,{...options,headers:{"Accept":"application/vnd.github+json","Authorization":`Bearer ${process.env.GITHUB_TOKEN}`,"X-GitHub-Api-Version":"2022-11-28",...(options.headers||{})}});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok) throw new Error(data.message||`GitHub respondió ${response.status}`);
+  return data;
+}
+async function syncStorageToGitHub(){
+  const {GITHUB_TOKEN,GITHUB_OWNER,GITHUB_REPO}=process.env;
+  if(!GITHUB_TOKEN||!GITHUB_OWNER||!GITHUB_REPO) return {synced:false,reason:"GitHub no está configurado; se guardó en el almacenamiento de Render."};
+  const branch=process.env.GITHUB_BRANCH||"main", prefix=(process.env.GITHUB_STORAGE_PATH||"data").replace(/^\/+|\/+$/g,"");
+  const api=`https://api.github.com/repos/${encodeURIComponent(GITHUB_OWNER)}/${encodeURIComponent(GITHUB_REPO)}`;
+  const ref=await githubRequest(`${api}/git/ref/heads/${encodeURIComponent(branch)}`);
+  const commit=await githubRequest(`${api}/git/commits/${ref.object.sha}`);
+  const oldTree=await githubRequest(`${api}/git/trees/${commit.tree.sha}?recursive=1`);
+  const files=[];
+  function walk(dir){for(const ent of fs.readdirSync(dir,{withFileTypes:true})){const full=path.join(dir,ent.name);if(ent.isDirectory())walk(full);else files.push(full);}}
+  walk(STORAGE);
+  const entries=[];
+  for(const file of files){const rel=path.relative(STORAGE,file).split(path.sep).join("/");const content=fs.readFileSync(file);const blob=await githubRequest(`${api}/git/blobs`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({content:content.toString("base64"),encoding:"base64"})});entries.push({path:`${prefix}/${rel}`,mode:"100644",type:"blob",sha:blob.sha});}
+  const current=new Set(entries.map(e=>e.path));
+  for(const old of (oldTree.tree||[])){if(old.type==="blob"&&old.path.startsWith(prefix+"/")&&!current.has(old.path))entries.push({path:old.path,mode:"100644",type:"blob",sha:null});}
+  const tree=await githubRequest(`${api}/git/trees`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({base_tree:commit.tree.sha,tree:entries})});
+  const next=await githubRequest(`${api}/git/commits`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:"Actualizar catálogo y contenido desde ALBERT DEV CODE",tree:tree.sha,parents:[commit.sha]})});
+  await githubRequest(`${api}/git/refs/heads/${encodeURIComponent(branch)}`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({sha:next.sha})});
+  return {synced:true,commit:next.sha};
+}
+
 function safeId(value) {
   return String(value || "")
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
@@ -390,7 +422,7 @@ app.get("/api/admin/products", requireAdmin, (req, res) => res.json(readCatalog(
 app.post("/api/admin/products", requireAdmin, upload.fields([
   { name: "project", maxCount: 1 },
   { name: "cover", maxCount: 1 }
-]), (req, res) => {
+]), async (req, res) => {
   const projectFile = req.files?.project?.[0];
   const coverFile = req.files?.cover?.[0];
 
@@ -459,7 +491,8 @@ app.post("/api/admin/products", requireAdmin, upload.fields([
     const catalog = readCatalog();
     catalog.unshift(item);
     writeCatalog(catalog);
-    res.json({ ok: true, product: item });
+    const github = await syncStorageToGitHub().catch(error=>({synced:false,reason:`GitHub: ${error.message}`}));
+    res.json({ ok: true, product: item, github });
   } catch (error) {
     fs.rmSync(destination, { recursive: true, force: true });
     res.status(400).json({ error: error.message || "No se pudo procesar el proyecto." });
@@ -477,7 +510,7 @@ function findIndex(dir) {
   return null;
 }
 
-app.patch("/api/admin/products/:id", requireAdmin, (req, res) => {
+app.patch("/api/admin/products/:id", requireAdmin, async (req, res) => {
   const catalog = readCatalog();
   const item = catalog.find(p => p.id === req.params.id);
   if (!item) return res.status(404).json({ error: "Producto no encontrado." });
@@ -486,10 +519,11 @@ app.patch("/api/admin/products/:id", requireAdmin, (req, res) => {
   if (req.body.description !== undefined) item.description = cleanText(req.body.description, 500);
   if (req.body.price !== undefined) item.price = cleanText(req.body.price, 30);
   writeCatalog(catalog);
-  res.json({ ok: true, product: item });
+  const github=await syncStorageToGitHub().catch(error=>({synced:false,reason:error.message}));
+  res.json({ ok: true, product: item, github });
 });
 
-app.delete("/api/admin/products/:id", requireAdmin, (req, res) => {
+app.delete("/api/admin/products/:id", requireAdmin, async (req, res) => {
   const catalog = readCatalog();
   const item = catalog.find(p => p.id === req.params.id);
   if (!item) return res.status(404).json({ error: "Producto no encontrado." });
@@ -501,8 +535,19 @@ app.delete("/api/admin/products/:id", requireAdmin, (req, res) => {
     const storedCover = path.join(COVERS, path.basename(item.cover));
     try { fs.unlinkSync(storedCover); } catch {}
   }
-  res.json({ ok: true });
+  const github=await syncStorageToGitHub().catch(error=>({synced:false,reason:error.message}));
+  res.json({ ok: true, github });
 });
+
+app.get("/api/bots",(req,res)=>res.json(readBots()));
+app.get("/api/admin/bots",requireAdmin,(req,res)=>res.json(readBots()));
+app.post("/api/admin/bots",requireAdmin,upload.none(),async(req,res)=>{
+  const name=cleanText(req.body.name,60);if(!name)return res.status(400).json({error:"Escribe el nombre del bot."});
+  const bot={id:`${safeId(name)}-${crypto.randomBytes(3).toString("hex")}`,name,description:cleanText(req.body.description,350),status:cleanText(req.body.status,35)||"DISPONIBLE",url:String(req.body.url||"").trim().slice(0,300)};
+  if(bot.url&&!/^https:\/\//i.test(bot.url))return res.status(400).json({error:"El enlace debe comenzar con https://"});
+  const bots=readBots();bots.push(bot);writeBots(bots);const github=await syncStorageToGitHub().catch(error=>({synced:false,reason:error.message}));res.json({ok:true,bot,github});
+});
+app.delete("/api/admin/bots/:id",requireAdmin,async(req,res)=>{const bots=readBots();const next=bots.filter(b=>b.id!==req.params.id);if(next.length===bots.length)return res.status(404).json({error:"Bot no encontrado."});writeBots(next);const github=await syncStorageToGitHub().catch(error=>({synced:false,reason:error.message}));res.json({ok:true,github});});
 
 app.use("/media/covers", express.static(COVERS));
 app.use("/demos", express.static(PROJECTS, {
