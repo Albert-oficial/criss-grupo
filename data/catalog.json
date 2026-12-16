@@ -1,0 +1,46 @@
+[
+  {
+    "id": "carta-de-aniversario-694a0c",
+    "title": "CARTA DE ANIVERSARIO",
+    "description": "Convierte una fecha especial en un recuerdo inolvidable con esta hermosa carta digital interactiva. ❤️",
+    "category": "custom",
+    "price": "S/ 5",
+    "cover": "/media/covers/carta-de-aniversario-694a0c.png",
+    "demo": "",
+    "published": true,
+    "createdAt": "2026-12-16T22:30:03.036Z"
+  },
+  {
+    "id": "carta-stitch-demo",
+    "title": "Carta Romántica de Ejemplo",
+    "description": "Una carta interactiva de muestra con detalles y animaciones suaves.",
+    "category": "free",
+    "price": "Gratis",
+    "cover": "/media/covers/demo-free.jpg",
+    "demo": "/demos/carta-stitch-demo/index.html",
+    "published": true,
+    "createdAt": "2026-12-10T00:00:00.000Z"
+  },
+  {
+    "id": "carta-premium-demo",
+    "title": "Carta Premium Corazón",
+    "description": "Un diseño de muestra con ambiente especial y presentación luminosa.",
+    "category": "premium",
+    "price": "Consultar",
+    "cover": "/media/covers/demo-premium.jpg",
+    "demo": "/demos/carta-premium-demo/index.html",
+    "published": true,
+    "createdAt": "2026-12-10T00:00:00.000Z"
+  },
+  {
+    "id": "custom-demo",
+    "title": "Carta Personalizada",
+    "description": "Solicita un diseño a medida con el tema que más te guste.",
+    "category": "custom",
+    "price": "A pedido",
+    "cover": "/media/covers/demo-custom.jpg",
+    "demo": "/demos/custom-demo/index.html",
+    "published": true,
+    "createdAt": "2026-12-10T00:00:00.000Z"
+  }
+]
