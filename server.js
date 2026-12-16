@@ -3,6 +3,7 @@ const helmet = require("helmet");
 const multer = require("multer");
 const AdmZip = require("adm-zip");
 const crypto = require("crypto");
+const nodemailer = require("nodemailer");
 const fs = require("fs");
 const path = require("path");
 
@@ -122,6 +123,44 @@ app.get("/api/config", (req, res) => {
     channel: process.env.CHANNEL_URL || "https://whatsapp.com/channel/0029Vb70AoI17EmulAs9Lp3I",
     group: process.env.GROUP_URL || "https://chat.whatsapp.com/JUTbzqEtGb6DjTBSk9ZPI0?s=cl&p=a&iam=2"
   });
+});
+
+// Buzón de ideas: el correo se envía desde el servidor, sin abrir Gmail/mail app.
+const ideaSendLimits = new Map();
+app.post("/api/ideas", async (req, res) => {
+  const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "unknown").split(",")[0].trim();
+  const now = Date.now();
+  const previous = ideaSendLimits.get(ip) || 0;
+  if (now - previous < 60_000) return res.status(429).json({ error: "Espera un minuto antes de enviar otro mensaje." });
+  const name = cleanText(req.body.name, 80);
+  const email = String(req.body.email || "").trim().slice(0, 120);
+  const message = String(req.body.message || "").trim().replace(/[<>]/g, "").slice(0, 2500);
+  if (!message) return res.status(400).json({ error: "Escribe tu idea o comentario." });
+  if (email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return res.status(400).json({ error: "Revisa el correo que escribiste." });
+  if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) {
+    return res.status(503).json({ error: "El formulario aún necesita configurar el envío SMTP en Render. No se abrió ninguna aplicación de correo." });
+  }
+  try {
+    const transporter = nodemailer.createTransport({
+      host: process.env.SMTP_HOST,
+      port: Number(process.env.SMTP_PORT || 587),
+      secure: String(process.env.SMTP_SECURE || "false") === "true",
+      auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
+    });
+    await transporter.sendMail({
+      from: process.env.SMTP_FROM || process.env.SMTP_USER,
+      to: "aldomacalopu@gmail.com",
+      replyTo: email || undefined,
+      subject: "Nueva idea para ALBERT DEV CODE",
+      text: `Nuevo mensaje desde ALBERT DEV CODE\\n\\nNombre: ${name || "No indicado"}\\nCorreo: ${email || "No indicado"}\\n\\nMensaje:\\n${message}`
+    });
+    ideaSendLimits.set(ip, now);
+    if (ideaSendLimits.size > 1000) for (const [key, time] of ideaSendLimits) if (now - time > 3_600_000) ideaSendLimits.delete(key);
+    res.json({ ok: true });
+  } catch (error) {
+    console.error("Error enviando sugerencia:", error.message);
+    res.status(502).json({ error: "No se pudo enviar el mensaje. Revisa la configuración SMTP de Render." });
+  }
 });
 
 const chatRateLimits = new Map();

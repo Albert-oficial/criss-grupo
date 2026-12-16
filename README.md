@@ -39,6 +39,12 @@ Proyecto inicial Node.js + Express listo para publicar en Render.
 - `CHANNEL_URL`: enlace de invitación del canal de WhatsApp. Si no se configura, se utiliza el canal oficial ya indicado por el propietario.
 - `GROUP_URL`: enlace de invitación del grupo.
 - `SITE_URL`: dirección pública de esta página.
+- `SMTP_HOST`: servidor SMTP de tu proveedor de correo.
+- `SMTP_PORT`: puerto SMTP (normalmente 587 para STARTTLS o 465 para SSL).
+- `SMTP_SECURE`: `false` para 587 o `true` para 465.
+- `SMTP_USER`: usuario/correo autenticado del servicio SMTP.
+- `SMTP_PASS`: contraseña SMTP o contraseña de aplicación (no la contraseña normal de Gmail).
+- `SMTP_FROM`: remitente verificado; opcional, por defecto usa `SMTP_USER`.
 
 No compartas `ADMIN_PASSWORD`, `SESSION_SECRET` ni `GEMINI_API_KEY`.
 
@@ -106,3 +112,12 @@ Si el chat falla, revisa los logs del servicio en Render: esta versión registra
 - Las sugerencias abren el correo del visitante con destino a `aldomacalopu@gmail.com`.
 - El grupo oficial se configura por defecto en `GROUP_URL` si no se define la variable.
 - En el panel admin, la descripción del proyecto está dentro de un desplegable para mantener el formulario compacto.
+
+
+## Formulario de contacto: envío directo desde la página
+El formulario de ideas utiliza `POST /api/ideas` desde el navegador hacia el servidor. No abre Gmail, Outlook ni la aplicación de correo del visitante. El servidor envía el mensaje a `aldomacalopu@gmail.com` usando SMTP.
+
+En Render configura `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER` y `SMTP_PASS`. Si utilizas Gmail, activa la verificación en dos pasos y crea una contraseña de aplicación; usa esa contraseña como `SMTP_PASS`. No pongas credenciales SMTP en `public/` ni en GitHub. Si no configuras SMTP, el formulario mostrará un aviso y no simulará que el mensaje se envió.
+
+## Navegación y estructura del rediseño
+La página queda organizada en cinco secciones principales: Gratuitos, Premium, Personalizados, Bots y Contáctanos. Los enlaces oficiales aparecen inmediatamente debajo del nombre de marca. La sección Bots contiene SHIRLEY AI y CRISS AI; se eliminó la sección repetida de “Conocer a Shirley” que aparecía más abajo. El formulario de ideas y el correo están al final, dentro de Contáctanos.
