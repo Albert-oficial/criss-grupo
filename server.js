@@ -136,30 +136,53 @@ app.post("/api/ideas", async (req, res) => {
   const email = String(req.body.email || "").trim().slice(0, 120);
   const message = String(req.body.message || "").trim().replace(/[<>]/g, "").slice(0, 2500);
   if (!message) return res.status(400).json({ error: "Escribe tu idea o comentario." });
-  if (email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return res.status(400).json({ error: "Revisa el correo que escribiste." });
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: "Revisa el correo que escribiste." });
   if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) {
     return res.status(503).json({ error: "El formulario aún necesita configurar el envío SMTP en Render. No se abrió ninguna aplicación de correo." });
   }
   try {
+    const smtpPort = Number(process.env.SMTP_PORT || 587);
+    if (![465, 587].includes(smtpPort)) {
+      return res.status(503).json({ error: "Usa el puerto SMTP 465 o 587 y configura el modo TLS correspondiente." });
+    }
     const transporter = nodemailer.createTransport({
       host: process.env.SMTP_HOST,
-      port: Number(process.env.SMTP_PORT || 587),
-      secure: String(process.env.SMTP_SECURE || "false") === "true",
-      auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
+      port: smtpPort,
+      secure: smtpPort === 465,
+      connectionTimeout: 12000,
+      greetingTimeout: 12000,
+      socketTimeout: 20000,
+      auth: {
+        user: String(process.env.SMTP_USER).trim(),
+        pass: String(process.env.SMTP_PASS).replace(/\s+/g, "")
+      }
     });
     await transporter.sendMail({
       from: process.env.SMTP_FROM || process.env.SMTP_USER,
       to: "aldomacalopu@gmail.com",
       replyTo: email || undefined,
       subject: "Nueva idea para ALBERT DEV CODE",
-      text: `Nuevo mensaje desde ALBERT DEV CODE\\n\\nNombre: ${name || "No indicado"}\\nCorreo: ${email || "No indicado"}\\n\\nMensaje:\\n${message}`
+      text: `Nuevo mensaje desde ALBERT DEV CODE\n\nNombre: ${name || "No indicado"}\nCorreo: ${email || "No indicado"}\n\nMensaje:\n${message}`
     });
     ideaSendLimits.set(ip, now);
     if (ideaSendLimits.size > 1000) for (const [key, time] of ideaSendLimits) if (now - time > 3_600_000) ideaSendLimits.delete(key);
     res.json({ ok: true });
   } catch (error) {
-    console.error("Error enviando sugerencia:", error.message);
-    res.status(502).json({ error: "No se pudo enviar el mensaje. Revisa la configuración SMTP de Render." });
+    // Registrar diagnóstico técnico sin exponer usuario, contraseña ni contenido del mensaje.
+    console.error("Error enviando sugerencia:", {
+      code: error.code || "UNKNOWN",
+      responseCode: error.responseCode || null,
+      command: error.command || null,
+      message: error.message || "Error desconocido"
+    });
+    const code = String(error.code || "");
+    if (["ETIMEDOUT", "ECONNECTION", "ESOCKET"].includes(code)) {
+      return res.status(502).json({ error: "El servidor no pudo conectarse al servicio de correo. Si tu web está en Render Free, Render bloquea los puertos SMTP 465 y 587; no es necesariamente un problema con tu contraseña de aplicación. Necesitarás un plan que permita SMTP o cambiar a un servicio de correo mediante API HTTPS." });
+    }
+    if (code === "EAUTH" || error.responseCode === 535) {
+      return res.status(502).json({ error: "Gmail rechazó la autenticación. Comprueba que SMTP_USER sea tu Gmail y que SMTP_PASS sea la contraseña de aplicación vigente, sin espacios." });
+    }
+    res.status(502).json({ error: `No se pudo enviar el mensaje (${code || "error SMTP"}). Revisa los Logs de Render para ver el diagnóstico.` });
   }
 });
 
