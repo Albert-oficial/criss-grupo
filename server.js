@@ -182,48 +182,72 @@ app.post("/api/shirley/chat", async (req, res) => {
   // Compatibilidad con la instalación anterior de una sola clave.
   if (!configuredKeys.length && process.env.GEMINI_API_KEY?.trim()) configuredKeys.push(process.env.GEMINI_API_KEY.trim());
   if (!configuredKeys.length) return res.status(503).json({ error: "Shirley necesita que configures GEMINI_API_KEY_1 a GEMINI_API_KEY_8 en Render." });
-  const model = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+  const primaryModel = process.env.GEMINI_MODEL || "gemini-3.6-flash";
+  // Modelos alternativos solo se prueban si el identificador principal no existe
+  // o no admite generateContent. No se usan para ocultar errores de autenticación.
+  const fallbackModels = (process.env.GEMINI_FALLBACK_MODELS || "gemini-3.6-flash,gemini-3.5-flash-lite")
+    .split(",").map(x => x.trim()).filter(Boolean);
+  const modelsToTry = [...new Set([primaryModel, ...fallbackModels])];
   const history = (chatSessions.get(sessionId) || []).slice(-8);
-  const system = `Eres SHIRLEY, asistente virtual de ALBERT DEV CODE. Responde en español, con tono amable, claro, breve y natural. Prioriza respuestas rápidas de 1 a 4 frases. No inventes productos, precios, disponibilidad ni funciones.\nREGLAS COMERCIALES IMPORTANTES:\n- Si preguntan por HTML GRATUITOS, indícales que se obtienen en el canal oficial: ${process.env.CHANNEL_URL || DEFAULT_CHANNEL}. Nunca los derives al WhatsApp privado para pedir un gratis.\n- Si quieren HTML PREMIUM o PERSONALIZADOS, indícales que coordinen directamente con Albert por WhatsApp: https://wa.me/${String(process.env.WHATSAPP_NUMBER || DEFAULT_PHONE).replace(/\\D/g, "")}. No inventes precios ni confirmes compras.\n- Si preguntan por un producto, usa únicamente el catálogo actual que aparece abajo.\n- Eres la asistente de la página web. No ejecutas comandos ni administras grupos desde esta página. El bot de WhatsApp es un servicio separado.\nCATÁLOGO PUBLICADO:\n${catalogContext(catalog)}`;
+  const system = `Eres SHIRLEY, asistente virtual de ALBERT DEV CODE. Responde en español, con tono amable, claro, breve y natural. Prioriza respuestas rápidas de 1 a 4 frases. No inventes productos, precios, disponibilidad ni funciones.\nREGLAS COMERCIALES IMPORTANTES:\n- Si preguntan por HTML GRATUITOS, indícales que se obtienen en el canal oficial: ${process.env.CHANNEL_URL || DEFAULT_CHANNEL}. Nunca los derives al WhatsApp privado para pedir un gratis.\n- Si quieren HTML PREMIUM o PERSONALIZADOS, indícales que coordinen directamente con Albert por WhatsApp: https://wa.me/${String(process.env.WHATSAPP_NUMBER || DEFAULT_PHONE).replace(/\D/g, "")}. No inventes precios ni confirmes compras.\n- Si preguntan por un producto, usa únicamente el catálogo actual que aparece abajo.\n- Eres la asistente de la página web. No ejecutas comandos ni administras grupos desde esta página. El bot de WhatsApp es un servicio separado.\nCATÁLOGO PUBLICADO:\n${catalogContext(catalog)}`;
   try {
     const contents = [...history, { role: "user", parts: [{ text: message }] }];
     let data = null;
-    let lastQuotaMessage = "";
+    let lastApiError = "";
+    let lastStatus = 0;
     const startIndex = geminiKeyCursor % configuredKeys.length;
-    for (let attempt = 0; attempt < configuredKeys.length; attempt++) {
-      const apiKey = configuredKeys[(startIndex + attempt) % configuredKeys.length];
-      let upstream;
-      try {
-        upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: { maxOutputTokens: 420, temperature: 0.55 } }),
-          signal: AbortSignal.timeout(12_000)
-        });
-      } catch (networkError) {
-        console.error("No se pudo contactar Gemini:", networkError.message);
-        return res.status(504).json({ error: "La respuesta está tardando más de lo esperado. Vuelve a intentarlo." });
+
+    // Recorre claves y, ante un modelo no disponible (404), prueba el modelo alternativo.
+    // Una clave inválida o sin permiso tampoco bloquea las otras siete.
+    outer: for (const modelName of modelsToTry) {
+      for (let attempt = 0; attempt < configuredKeys.length; attempt++) {
+        const keyIndex = (startIndex + attempt) % configuredKeys.length;
+        const apiKey = configuredKeys[keyIndex];
+        let upstream;
+        try {
+          upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: { maxOutputTokens: 420, temperature: 0.55 } }),
+            signal: AbortSignal.timeout(25_000)
+          });
+        } catch (networkError) {
+          console.error("No se pudo contactar Gemini:", networkError.message);
+          return res.status(504).json({ error: "No se pudo alcanzar el servicio de IA. Revisa la conexión del servidor e inténtalo nuevamente." });
+        }
+        const responseData = await upstream.json().catch(() => ({}));
+        if (upstream.ok) {
+          data = responseData;
+          geminiKeyCursor = (keyIndex + 1) % configuredKeys.length;
+          break outer;
+        }
+        const apiStatus = String(responseData.error?.status || "").toUpperCase();
+        const apiMessage = String(responseData.error?.message || "Error desconocido de Gemini");
+        lastStatus = upstream.status;
+        lastApiError = apiMessage;
+        const quotaExceeded = upstream.status === 429 || apiStatus === "RESOURCE_EXHAUSTED" || /quota|rate.?limit|resource.?exhausted/i.test(apiMessage);
+        const authOrPermission = upstream.status === 401 || upstream.status === 403 || /api key not valid|invalid api key|permission.?denied|key not valid/i.test(apiMessage);
+        const modelUnavailable = upstream.status === 404 || /model.*(not found|not available|does not exist)|not supported for generateContent/i.test(apiMessage);
+        if (quotaExceeded || authOrPermission || upstream.status >= 500) {
+          console.warn(`Gemini key slot ${keyIndex + 1} failed (${upstream.status}); trying another configured key.`);
+          continue;
+        }
+        if (modelUnavailable) {
+          console.warn(`Gemini model ${modelName} is unavailable; trying configured fallback model.`);
+          break;
+        }
+        console.error("Gemini API request rejected:", upstream.status, apiMessage);
+        return res.status(502).json({ error: `Gemini rechazó la consulta (${upstream.status}). Revisa el modelo y la configuración de la API en Render.` });
       }
-      const responseData = await upstream.json().catch(() => ({}));
-      if (upstream.ok) {
-        data = responseData;
-        geminiKeyCursor = (startIndex + attempt + 1) % configuredKeys.length;
-        break;
-      }
-      const apiStatus = String(responseData.error?.status || "").toUpperCase();
-      const apiMessage = String(responseData.error?.message || "");
-      const quotaExceeded = upstream.status === 429 || apiStatus === "RESOURCE_EXHAUSTED" || /quota|rate.?limit|resource.?exhausted/i.test(apiMessage);
-      if (quotaExceeded) {
-        lastQuotaMessage = apiMessage;
-        console.warn(`Gemini key slot ${attempt + 1} reached quota; trying the next configured key.`);
-        continue;
-      }
-      console.error("Gemini API error:", upstream.status, apiMessage || "unknown");
-      return res.status(502).json({ error: "Shirley no pudo conectarse con Gemini en este momento. Inténtalo nuevamente." });
+      // Si todas las claves fallaron por cuota/autorización/servidor, se permite
+      // intentar el siguiente modelo; si fue 404, también se continúa al alternativo.
     }
     if (!data) {
-      console.warn(`All ${configuredKeys.length} configured Gemini keys reached quota.`, lastQuotaMessage);
-      return res.status(503).json({ error: "Por ahora se alcanzó el límite de uso de las claves Gemini configuradas. Inténtalo más tarde." });
+      console.error(`Gemini no respondió con ninguna combinación de modelo/clave. Último estado: ${lastStatus}.`, lastApiError);
+      if (lastStatus === 401 || lastStatus === 403) return res.status(503).json({ error: "Gemini rechazó todas las claves configuradas. Comprueba que sean válidas y que tengan acceso a Gemini API." });
+      if (lastStatus === 429) return res.status(503).json({ error: "Todas las claves Gemini configuradas alcanzaron su límite de uso. Inténtalo más tarde." });
+      return res.status(503).json({ error: "Shirley no pudo obtener respuesta de Gemini. Revisa GEMINI_MODEL y las claves configuradas en Render." });
     }
+
     const reply = String(data.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("\n") || "").trim();
     if (!reply) return res.status(502).json({ error: "Gemini no devolvió una respuesta. Inténtalo otra vez." });
     chatSessions.set(sessionId, [...history, { role: "user", parts: [{ text: message }] }, { role: "model", parts: [{ text: reply }] }].slice(-10));

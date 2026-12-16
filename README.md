@@ -34,7 +34,7 @@ Proyecto inicial Node.js + Express listo para publicar en Render.
 - `SESSION_SECRET`: cadena larga y aleatoria para firmar la cookie de administrador.
 - `GEMINI_API_KEY_1` hasta `GEMINI_API_KEY_8`: pool opcional de hasta ocho claves privadas de Gemini. Shirley prueba otra clave si Gemini devuelve un error de cuota/límite (HTTP 429 o `RESOURCE_EXHAUSTED`). Configura las claves solo en Render; nunca las pongas en `public/` ni en GitHub.
 - `GEMINI_API_KEY`: compatibilidad con la configuración antigua de una sola clave; se usa únicamente si no hay ninguna clave numerada configurada.
-- `GEMINI_MODEL`: opcional. Por defecto usa `gemini-3.8-flash` para respuestas ágiles.
+- `GEMINI_MODEL`: opcional. Por defecto usa `gemini-3.6-flash` para respuestas ágiles.
 - `WHATSAPP_NUMBER`: número internacional solo con dígitos, incluyendo código de país. Para Perú comienza con 51. El proyecto trae configurado el contacto indicado por el propietario (`51925341295`); puedes reemplazarlo aquí.
 - `CHANNEL_URL`: enlace de invitación del canal de WhatsApp. Si no se configura, se utiliza el canal oficial ya indicado por el propietario.
 - `GROUP_URL`: enlace de invitación del grupo.
@@ -73,9 +73,18 @@ No compartas `ADMIN_PASSWORD`, `SESSION_SECRET` ni `GEMINI_API_KEY`.
 La asistente de la página utiliza Gemini directamente desde `server.js`. Es independiente del bot de WhatsApp, que conserva sus funciones y despliegue por separado.
 
 - Configura `GEMINI_API_KEY_1` hasta `GEMINI_API_KEY_8` en las variables de entorno de Render para ALBERT DEV CODE. También se admite `GEMINI_API_KEY` como compatibilidad de una sola clave.
-- El modelo predeterminado es `gemini-3.8-flash`; puedes cambiarlo mediante `GEMINI_MODEL`.
+- El modelo predeterminado es `gemini-3.6-flash`; puedes cambiarlo mediante `GEMINI_MODEL`.
 - Las preguntas frecuentes de obtención gratuita y consultas premium/personalizadas se resuelven mediante respuestas rápidas sin esperar una llamada a Gemini.
 - Las preguntas de catálogo y consultas generales se envían a Gemini con contexto del catálogo publicado. Las respuestas idénticas se guardan en caché durante cinco minutos. Si una clave llega al límite de cuota, Shirley intenta automáticamente la siguiente.
 - Importante: ocho claves NO significan automáticamente ocho veces más cuota. Las claves creadas dentro del mismo proyecto de Google AI Studio normalmente comparten los límites de ese proyecto. Para disponer de cuotas independientes, Google debe asignar límites independientes a los proyectos/cuentas correspondientes; respeta siempre sus condiciones y límites.
 - Los HTML gratuitos dirigen al canal oficial de WhatsApp. Los premium y personalizados dirigen al contacto privado configurado.
 - La clave Gemini permanece en el servidor y no se envía al navegador.
+
+
+## Configuración de SHIRLEY AI (chat web)
+
+En Render, dentro del servicio web `albert-code`, configura las variables `GEMINI_API_KEY_1` hasta `GEMINI_API_KEY_8` con tus claves privadas. Puedes dejar vacías las que no uses. Configura también `GEMINI_MODEL=gemini-3.6-flash`. El servidor prueba modelos alternativos únicamente si Gemini indica que el modelo principal no está disponible.
+
+La clave nunca debe ponerse en `public/`, `app.js`, HTML ni subirse a GitHub. Después de guardar las variables, vuelve a desplegar el servicio. El chat web utiliza `/api/shirley/chat`; el bot independiente de WhatsApp no se modifica.
+
+Si el chat falla, revisa los logs del servicio en Render: esta versión registra el estado HTTP de Gemini sin imprimir las claves. Un error 401/403 suele indicar clave inválida o falta de permisos; 404 indica modelo no disponible; 429 indica límite de uso.
