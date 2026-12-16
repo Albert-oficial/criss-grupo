@@ -18,9 +18,7 @@
       <a href="https://chat.whatsapp.com/JUTbzqEtGb6DjTBSk9ZPI0?s=cl&p=a&iam=2" target="_blank" rel="noopener">◎ Grupo WhatsApp</a>
       <a href="https://www.tiktok.com/@alberto.drak?_r=1&_t=ZS-9C7PI6Jkc5w" target="_blank" rel="noopener">♪ TikTok</a>
     </div>
-    <nav class="main-nav" aria-label="Navegación principal">
-      <a href="#gratuitos" data-jump="free">Gratuitos</a><a href="#premium" data-jump="premium">Premium</a><a href="#personalizados" data-jump="custom">Personalizados</a><a href="#bots">Bots</a><a href="#contacto">Contáctanos</a>
-    </nav>
+
   </div>
 </header>
 <main>
@@ -36,16 +34,18 @@
 <div class="neon-divider"><span>★</span></div>
 <section class="catalog-redesign wrap" id="catalogo">
 <div class="section-title"><div class="eyebrow">EXPLORA Y DESCUBRE</div><h2>Tu próxima experiencia <em>empieza aquí.</em></h2><p>Primero encuentra proyectos gratuitos. También puedes explorar diseños premium o pedir uno hecho especialmente para ti.</p></div>
-<div class="catalog-tabs" id="filters" role="tablist" aria-label="Categorías del catálogo">
-<button id="gratuitos" class="catalog-tab active" data-filter="free" role="tab" aria-selected="true"><span>🎁</span><b>Gratuitos</b><small>Descubre y comparte</small></button>
-<button id="premium" class="catalog-tab" data-filter="premium" role="tab" aria-selected="false"><span>✦</span><b>Premium</b><small>Diseños exclusivos</small></button>
-<button id="personalizados" class="catalog-tab" data-filter="custom" role="tab" aria-selected="false"><span>✧</span><b>Personalizados</b><small>Hechos para tu idea</small></button>
+<div class="catalog-tabs" id="filters" aria-label="Secciones principales">
+<button class="catalog-tab active" data-view="0" data-filter="free" aria-pressed="true"><span>✳</span><b>Gratis</b></button>
+<button class="catalog-tab" data-view="1" data-filter="premium" aria-pressed="false"><span>✦</span><b>Premium</b></button>
+<button class="catalog-tab" data-view="2" data-filter="custom" aria-pressed="false"><span>◇</span><b>A medida</b></button>
+<button class="catalog-tab" data-view="3" aria-pressed="false"><span>⌘</span><b>Bots</b></button>
+<button class="catalog-tab" data-view="4" aria-pressed="false"><span>✉</span><b>Contacto</b></button>
 </div>
-<div class="catalog-panel-shell"><div class="catalog-panel-heading"><div><span class="eyebrow" id="catalogEyebrow">COLECCIÓN GRATUITA</span><h3 id="catalogHeading">Proyectos gratuitos</h3><p id="catalogDescription">Explora las creaciones que puedes obtener sin costo.</p></div><label class="searchbox"><span>⌕</span><input id="searchInput" placeholder="Buscar proyecto..." aria-label="Buscar proyectos"></label></div>
+<div class="catalog-panel-shell" id="catalogViewport"><div class="catalog-track" id="catalogTrack">
+<section class="catalog-view product-view" aria-label="Catálogo de proyectos"><div class="catalog-panel-heading"><div><span class="eyebrow" id="catalogEyebrow">COLECCIÓN GRATUITA</span><h3 id="catalogHeading">Proyectos gratuitos</h3><p id="catalogDescription">Explora las creaciones que puedes obtener sin costo.</p></div><label class="searchbox"><span>⌕</span><input id="searchInput" placeholder="Buscar proyecto..." aria-label="Buscar proyectos"></label></div>
 <div class="product-grid" id="productGrid"><div class="loading-card">Preparando el catálogo...</div></div>
-<div class="empty-state" id="emptyState" hidden><span>✧</span><h3>Aún no hay proyectos aquí</h3><p>Estamos preparando nuevas creaciones. Vuelve pronto.</p></div></div>
-</section>
-<section class="bots-showcase redesign-bots" id="bots"><div class="wrap">
+<div class="empty-state" id="emptyState" hidden><span>✧</span><h3>Aún no hay proyectos aquí</h3><p>Estamos preparando nuevas creaciones. Vuelve pronto.</p></div></section>
+<section class="catalog-view bots-view" id="bots" aria-label="Bots"><div class="wrap">
   <div class="eyebrow">TECNOLOGÍA CON PERSONALIDAD</div><h2>Asistentes <em>inteligentes</em></h2>
   <p class="bots-intro">Conoce nuestros asistentes y descubre cómo podemos crear uno para tu comunidad o negocio.</p>
   <div class="bots-grid">
@@ -56,7 +56,7 @@
   </div>
   <div class="bots-custom-note"><span>✧</span><div><b>¿Tienes una idea para tu propio bot?</b><p>Diseñamos bots de WhatsApp personalizados con herramientas y funciones adaptadas a tu proyecto.</p></div><a href="#contacto">Solicitar información →</a></div>
 </div></section>
-<section class="contact-section redesign-contact" id="contacto"><div class="wrap">
+<section class="catalog-view contact-view" id="contacto" aria-label="Contacto"><div class="wrap">
   <div class="contact-heading"><div class="eyebrow">EL SIGUIENTE PASO EMPIEZA AQUÍ</div><h2>Hablemos de <em>tu idea.</em></h2><p>Cuéntanos qué proyecto tienes en mente, deja una sugerencia o ponte en contacto con nosotros.</p></div>
   <div class="contact-grid">
     <div class="contact-card"><span class="contact-icon">✦</span><h3>Contacto directo</h3><p>Para consultas sobre diseños, proyectos y bots personalizados.</p><a id="whatsappBtn" class="btn btn-primary" href="#" target="_blank" rel="noopener">Escribir por WhatsApp ↗</a><div class="contact-email">Correo: <b>aldomacalopu@gmail.com</b></div>
@@ -70,6 +70,7 @@
     </form>
   </div>
 </div></section>
+</div></div></section>
 </main>
 <footer class="footer wrap"><a class="brand" href="#"><img src="/assets/logo-a.svg" alt="" class="brand-logo"><span><strong>ALBERT <b>DEV CODE</b></strong><small>Digital Experience & Creative Technology</small></span></a><span>© <span id="year"></span> ALBERT DEV CODE. Todos los derechos reservados.</span><a href="/admin.html">Acceso administrativo ↗</a></footer>
 <div class="modal" id="previewModal" aria-hidden="true"><div class="modal-panel"><div class="modal-head"><div><span class="eyebrow">DEMOSTRACIÓN EN VIVO</span><h3 id="modalTitle">Vista previa</h3></div><div class="preview-tools"><button id="desktopView" class="device active">▰</button><button id="mobileView" class="device">▯</button><button class="close-modal" id="closeModal">×</button></div></div><div class="preview-stage"><iframe id="previewFrame" title="Demostración interactiva" sandbox="allow-scripts allow-forms allow-popups" loading="lazy"></iframe></div><div class="modal-foot"><span>Estás probando el proyecto HTML original.</span><a id="previewContact" href="#" target="_blank" rel="noopener">Consultar por WhatsApp ↗</a></div></div></div>
@@ -91,11 +92,5 @@
 <div class="chat-bubble shirley-bubble">Estoy aquí para orientarte sobre nuestros proyectos, servicios y asistentes. ¿Qué te gustaría conocer? 💜</div>
 </div><form class="shirley-chat-form" id="shirleyChatForm"><input id="shirleyChatInput" maxlength="1200" autocomplete="off" placeholder="Escribe tu consulta..." aria-label="Tu mensaje"><button type="submit" aria-label="Enviar mensaje">➤</button></form><p class="chat-privacy-note">No compartas contraseñas ni datos personales sensibles.</p></section>
 <div class="toast" id="toast"></div><script src="/app.js"></script>
-<script>
-document.querySelectorAll('[data-jump]').forEach(a=>a.addEventListener('click',()=>{const f=a.dataset.jump;setTimeout(()=>document.querySelector(`[data-filter="${f}"]`)?.click(),80)}));
-const menu=document.getElementById('menuBtn'), nav=document.querySelector('.main-nav');
-menu?.addEventListener('click',e=>{e.stopPropagation();nav.classList.toggle('open')});
-document.addEventListener('click',e=>{if(nav?.classList.contains('open')&&!nav.contains(e.target)&&!menu.contains(e.target))nav.classList.remove('open')});
-nav?.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>nav.classList.remove('open')));
-</script>
+
 </body></html>

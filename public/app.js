@@ -58,30 +58,45 @@ async function load() {
     const phone = (config.whatsapp || "").replace(/\D/g, "");
     const generalWa = phone ? `https://wa.me/${phone}?text=${encodeURIComponent("Hola, quiero información sobre ALBERT DEV CODE.")}` : "#";
     document.getElementById("whatsappBtn").href = generalWa;
-    document.getElementById("heroWhatsApp").href = generalWa;
-    document.getElementById("communityHint").hidden = Boolean(config.channel || config.group);
-    for (const [id, url] of [["channelBtn", config.channel], ["groupBtn", config.group]]) {
-      const el = document.getElementById(id);
-      if (url) { el.href = url; el.hidden = false; }
-    }
+
   } catch {
     grid.innerHTML = '<div class="loading-card">No se pudo cargar el catálogo. Inténtalo nuevamente.</div>';
   }
 }
+function showView(index, button) {
+  const previous = Number(document.querySelector(".catalog-tab.active")?.dataset.view || 0);
+  filters.querySelectorAll(".catalog-tab").forEach(b => {
+    const on = b === button; b.classList.toggle("active", on); b.setAttribute("aria-pressed", String(on));
+  });
+  const track = document.getElementById("catalogTrack");
+  track.style.transform = `translateX(-${index * 20}%)`;
+  track.classList.remove("moving-left", "moving-right");
+  void track.offsetWidth;
+  track.classList.add(index >= previous ? "moving-right" : "moving-left");
+  const catalog = document.querySelector(".product-view");
+  catalog?.classList.toggle("is-current", index < 3);
+  if (index < 3) {
+    const order = ["free", "premium", "custom"];
+    activeFilter = order[index];
+    const headings = {
+      free:["COLECCIÓN GRATUITA","Proyectos gratuitos","Explora las creaciones que puedes obtener sin costo."],
+      premium:["COLECCIÓN PREMIUM","Diseños premium","Proyectos exclusivos. Consulta disponibilidad y precio."],
+      custom:["DISEÑOS A TU MEDIDA","Proyectos personalizados","Cuéntanos tu idea y crearemos una experiencia especialmente para ti."]
+    };
+    const h = headings[activeFilter];
+    document.getElementById("catalogEyebrow").textContent=h[0];
+    document.getElementById("catalogHeading").textContent=h[1];
+    document.getElementById("catalogDescription").textContent=h[2];
+    render();
+  }
+}
 filters.addEventListener("click", e => {
-  const btn = e.target.closest("[data-filter]"); if (!btn) return;
-  const order = {free:0,premium:1,custom:2};
-  const previous = order[activeFilter] ?? 0;
-  activeFilter = btn.dataset.filter;
-  filters.querySelectorAll("button").forEach(b => { const on=b===btn; b.classList.toggle("active",on); b.setAttribute("aria-selected",String(on)); });
-  const panel = document.querySelector(".catalog-panel-shell");
-  panel?.classList.remove("slide-in-left","slide-in-right");
-  panel?.classList.add(order[activeFilter] >= previous ? "slide-in-right" : "slide-in-left");
-  const headings = {free:["COLECCIÓN GRATUITA","Proyectos gratuitos","Explora las creaciones que puedes obtener sin costo."],premium:["COLECCIÓN PREMIUM","Diseños premium","Proyectos exclusivos. Consulta disponibilidad y precio."],custom:["DISEÑOS A TU MEDIDA","Proyectos personalizados","Cuéntanos tu idea y crearemos una experiencia especialmente para ti."]};
-  const h=headings[activeFilter]; document.getElementById("catalogEyebrow").textContent=h[0]; document.getElementById("catalogHeading").textContent=h[1]; document.getElementById("catalogDescription").textContent=h[2];
-  render();
+  const btn = e.target.closest(".catalog-tab"); if (!btn) return;
+  showView(Number(btn.dataset.view), btn);
 });
 searchInput.addEventListener("input", render);
+document.querySelectorAll('a[href="#contacto"]').forEach(link => link.addEventListener("click", e => { e.preventDefault(); const b=filters.querySelector('[data-view="4"]'); showView(4,b); document.getElementById("catalogo").scrollIntoView({behavior:"smooth",block:"start"}); }));
+document.querySelectorAll('a[href="#gratuitos"]').forEach(link => link.addEventListener("click", e => { e.preventDefault(); const b=filters.querySelector('[data-view="0"]'); showView(0,b); document.getElementById("catalogo").scrollIntoView({behavior:"smooth",block:"start"}); }));
 document.querySelectorAll("[data-jump]").forEach(link => link.addEventListener("click", () => { const target=link.dataset.jump; const button=filters?.querySelector(`[data-filter="${target}"]`); if(button) button.click(); }));
 const ideaForm=document.getElementById("ideaForm");
 ideaForm?.addEventListener("submit", async event => {
