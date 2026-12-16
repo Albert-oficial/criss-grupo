@@ -69,12 +69,17 @@ function showView(index, button) {
     const on = b === button; b.classList.toggle("active", on); b.setAttribute("aria-pressed", String(on));
   });
   const track = document.getElementById("catalogTrack");
-  track.style.transform = `translateX(-${index * 20}%)`;
+  // Las tres categorías comparten el primer panel; Bots y Contacto ocupan los paneles 2 y 3.
+  // Antes se desplazaba por el índice del botón y eso mostraba Contacto al elegir A medida.
+  const panelIndex = index < 3 ? 0 : index - 2;
+  track.style.transform = `translateX(-${panelIndex * 20}%)`;
   track.classList.remove("moving-left", "moving-right");
   void track.offsetWidth;
   track.classList.add(index >= previous ? "moving-right" : "moving-left");
   const catalog = document.querySelector(".product-view");
   catalog?.classList.toggle("is-current", index < 3);
+  document.querySelector(".bots-view")?.classList.toggle("is-current", index === 3);
+  document.querySelector(".contact-view")?.classList.toggle("is-current", index === 4);
   if (index < 3) {
     const order = ["free", "premium", "custom"];
     activeFilter = order[index];
