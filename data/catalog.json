@@ -1,16 +1,5 @@
 [
   {
-    "id": "carta-de-amor-507f05",
-    "title": "Carta de amor",
-    "description": "",
-    "category": "free",
-    "price": "",
-    "cover": "",
-    "demo": "/demos/carta-de-amor-507f05/index.html",
-    "published": true,
-    "createdAt": "2026-12-17T00:09:26.102Z"
-  },
-  {
     "id": "carta-stitch-demo",
     "title": "Carta Romántica de Ejemplo",
     "description": "Una carta interactiva de muestra con detalles y animaciones suaves.",
