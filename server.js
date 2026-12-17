@@ -7,6 +7,7 @@ const nodemailer = require("nodemailer");
 const fs = require("fs");
 const path = require("path");
 
+const demo = require("./demo");
 const app = express();
 
 // Diagnóstico temporal de solicitudes: permite saber si el navegador llega a Render.
@@ -29,10 +30,9 @@ const PROJECTS = path.join(STORAGE, "projects");
 const COVERS = path.join(STORAGE, "covers");
 const CATALOG = path.join(STORAGE, "catalog.json");
 const BOTS = path.join(STORAGE, "bots.json");
-if (!fs.existsSync(BOTS)) fs.writeFileSync(BOTS, "[]");
 
 for (const dir of [STORAGE, PROJECTS, COVERS, path.join(STORAGE, "tmp")]) fs.mkdirSync(dir, { recursive: true });
-if (!fs.existsSync(CATALOG)) fs.writeFileSync(CATALOG, JSON.stringify([
+const SEED = [
   {
     "id": "carta-stitch-demo",
     "title": "Carta Romántica de Ejemplo",
@@ -66,10 +66,14 @@ if (!fs.existsSync(CATALOG)) fs.writeFileSync(CATALOG, JSON.stringify([
     "published": true,
     "createdAt": "2026-12-10T00:00:00.000Z"
   }
-], null, 2));
+];
+
+app.disable("x-powered-by");
+app.set("trust proxy", 1);
 
 app.disable("x-powered-by");
 app.use(helmet({
+  referrerPolicy: { policy: "strict-origin-when-cross-origin" },
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
@@ -98,32 +102,7 @@ function writeCatalog(items) {
 
 function readBots(){try{return JSON.parse(fs.readFileSync(BOTS,"utf8"));}catch{return [];}}
 function writeBots(items){fs.writeFileSync(BOTS,JSON.stringify(items,null,2));}
-async function githubRequest(url, options={}){
-  const response=await fetch(url,{...options,headers:{"Accept":"application/vnd.github+json","Authorization":`Bearer ${process.env.GITHUB_TOKEN}`,"X-GitHub-Api-Version":"2022-11-28",...(options.headers||{})}});
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok) throw new Error(data.message||`GitHub respondió ${response.status}`);
-  return data;
-}
-async function syncStorageToGitHub(){
-  const {GITHUB_TOKEN,GITHUB_OWNER,GITHUB_REPO}=process.env;
-  if(!GITHUB_TOKEN||!GITHUB_OWNER||!GITHUB_REPO) return {synced:false,reason:"GitHub no está configurado; se guardó en el almacenamiento de Render."};
-  const branch=process.env.GITHUB_BRANCH||"main", prefix=(process.env.GITHUB_STORAGE_PATH||"data").replace(/^\/+|\/+$/g,"");
-  const api=`https://api.github.com/repos/${encodeURIComponent(GITHUB_OWNER)}/${encodeURIComponent(GITHUB_REPO)}`;
-  const ref=await githubRequest(`${api}/git/ref/heads/${encodeURIComponent(branch)}`);
-  const commit=await githubRequest(`${api}/git/commits/${ref.object.sha}`);
-  const oldTree=await githubRequest(`${api}/git/trees/${commit.tree.sha}?recursive=1`);
-  const files=[];
-  function walk(dir){for(const ent of fs.readdirSync(dir,{withFileTypes:true})){const full=path.join(dir,ent.name);if(ent.isDirectory())walk(full);else files.push(full);}}
-  walk(STORAGE);
-  const entries=[];
-  for(const file of files){const rel=path.relative(STORAGE,file).split(path.sep).join("/");const content=fs.readFileSync(file);const blob=await githubRequest(`${api}/git/blobs`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({content:content.toString("base64"),encoding:"base64"})});entries.push({path:`${prefix}/${rel}`,mode:"100644",type:"blob",sha:blob.sha});}
-  const current=new Set(entries.map(e=>e.path));
-  for(const old of (oldTree.tree||[])){if(old.type==="blob"&&old.path.startsWith(prefix+"/")&&!current.has(old.path))entries.push({path:old.path,mode:"100644",type:"blob",sha:null});}
-  const tree=await githubRequest(`${api}/git/trees`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({base_tree:commit.tree.sha,tree:entries})});
-  const next=await githubRequest(`${api}/git/commits`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:"Actualizar catálogo y contenido desde ALBERT DEV CODE",tree:tree.sha,parents:[commit.sha]})});
-  await githubRequest(`${api}/git/refs/heads/${encodeURIComponent(branch)}`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({sha:next.sha})});
-  return {synced:true,commit:next.sha};
-}
+const backup = require("./backup")(STORAGE);
 
 function safeId(value) {
   return String(value || "")
@@ -131,37 +110,37 @@ function safeId(value) {
     .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
     .slice(0, 48) || crypto.randomBytes(4).toString("hex");
 }
+const SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString("hex");
 function sign(value) {
-  return crypto.createHmac("sha256", process.env.SESSION_SECRET || "change-this-secret")
-    .update(value).digest("hex");
+  return crypto.createHmac("sha256", SECRET + (process.env.ADMIN_PASSWORD || "")).update(value).digest("hex");
 }
-function makeCookie(value) {
-  const token = `${value}.${sign(value)}`;
-  return `ac_admin=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=43200${process.env.NODE_ENV === "production" ? "; Secure" : ""}`;
+function makeCookie() {
+  const value = `admin-${Date.now() + 43200000}`;
+  return `ac_admin=${value}.${sign(value)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=43200${process.env.NODE_ENV === "production" ? "; Secure" : ""}`;
 }
 function isAdmin(req) {
-  const raw = (req.headers.cookie || "").split(";").map(x => x.trim())
-    .find(x => x.startsWith("ac_admin="))?.slice("ac_admin=".length);
-  if (!raw) return false;
-  const dot = raw.lastIndexOf(".");
-  if (dot < 1) return false;
-  const value = raw.slice(0, dot), mac = raw.slice(dot + 1);
-  const expected = sign(value);
-  return value === "admin" && mac.length === expected.length &&
-    crypto.timingSafeEqual(Buffer.from(mac), Buffer.from(expected));
+  const raw = (req.headers.cookie || "").split(";").map(x => x.trim()).find(x => x.startsWith("ac_admin="))?.slice(9) || "";
+  const [value, mac = ""] = raw.split(".");
+  const a = Buffer.from(mac), b = Buffer.from(sign(value));
+  return a.length === b.length && crypto.timingSafeEqual(a, b) && Number(value.split("-")[1]) > Date.now();
 }
 function requireAdmin(req, res, next) {
   if (!isAdmin(req)) return res.status(401).json({ error: "Inicia sesión para continuar." });
+  const origin = req.headers.origin;
+  if (req.method !== "GET" && origin && origin.replace(/^https?:\/\//, "") !== req.headers.host) return res.status(403).json({ error: "Origen no permitido." });
   next();
+}
+const attempts = new Map();
+function loginLimit(req, res, next) {
+  const now = Date.now(), list = (attempts.get(req.ip) || []).filter(t => now - t < 900000);
+  if (list.length >= 8) return res.status(429).json({ error: "Demasiados intentos. Espera 15 minutos." });
+  list.push(now); attempts.set(req.ip, list); next();
 }
 function cleanText(value, max = 180) {
   return String(value || "").trim().replace(/[<>]/g, "").slice(0, max);
 }
 
-const upload = multer({
-  dest: path.join(STORAGE, "tmp"),
-  limits: { fileSize: 35 * 1024 * 1024, files: 2 }
-});
+const upload = multer({ dest: path.join(STORAGE, "tmp"), limits: { fileSize: 35 * 1024 * 1024, files: 22 } });
 
 app.get("/api/config", (req, res) => {
   res.json({
@@ -174,7 +153,7 @@ app.get("/api/config", (req, res) => {
 // Buzón de ideas: el correo se envía desde el servidor, sin abrir Gmail/mail app.
 const ideaSendLimits = new Map();
 app.post("/api/ideas", async (req, res) => {
-  const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "unknown").split(",")[0].trim();
+  const ip = req.ip || "unknown";
   const now = Date.now();
   const previous = ideaSendLimits.get(ip) || 0;
   if (now - previous < 60_000) return res.status(429).json({ error: "Espera un minuto antes de enviar otro mensaje." });
@@ -286,7 +265,7 @@ function getPageKnowledge(catalog) {
     for (const product of catalog.slice(0, 40)) {
       pieces.push(`PRODUCTO: ${product.title} | categoría: ${product.category} | precio: ${product.price || "Consultar"} | descripción: ${product.description || "Sin descripción"} | demo: ${product.demo || "No disponible"}`);
       const demoPath = typeof product.demo === "string" && product.demo.startsWith("/demos/")
-        ? path.join(ROOT, product.demo.replace(/^\//, "")) : "";
+        ? path.join(PROJECTS, path.basename(path.dirname(product.demo)), "index.html") : "";
       if (demoPath && fs.existsSync(demoPath)) pieces.push(`DETALLES DE ${product.title}:\n${cleanHtml(fs.readFileSync(demoPath, "utf8")).slice(0, 1800)}`);
     }
   } catch (error) { console.warn("No se pudo leer una demo para la base de Shirley:", error.message); }
@@ -299,6 +278,8 @@ app.post("/api/shirley/chat", async (req, res) => {
   const recent = (chatRateLimits.get(key) || []).filter(t => now - t < 60_000);
   if (recent.length >= 20) return res.status(429).json({ error: "Has enviado varias consultas seguidas. Espera un momento y vuelve a intentarlo." });
   recent.push(now); chatRateLimits.set(key, recent);
+  if (chatSessions.size > 500) chatSessions.delete(chatSessions.keys().next().value);
+  if (chatRateLimits.size > 2000) chatRateLimits.clear();
   const message = String(req.body.message || "").trim().slice(0, 1200);
   const sessionId = String(req.body.sessionId || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 70);
   if (!message || !sessionId) return res.status(400).json({ error: "Escribe tu consulta para continuar." });
@@ -343,8 +324,8 @@ app.post("/api/shirley/chat", async (req, res) => {
         const apiKey = configuredKeys[keyIndex];
         let upstream;
         try {
-          upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
-            method: "POST", headers: { "Content-Type": "application/json" },
+          upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent`, {
+            method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
             body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: { maxOutputTokens: 700, temperature: 0.45 } }),
             signal: AbortSignal.timeout(25_000)
           });
@@ -412,7 +393,7 @@ app.get("/api/products", (req, res) => {
   res.json(items);
 });
 
-app.post("/api/admin/login", (req, res) => {
+app.post("/api/admin/login", loginLimit, (req, res) => {
   const password = String(req.body.password || "");
   if (!process.env.ADMIN_PASSWORD) {
     return res.status(503).json({ error: "Falta configurar ADMIN_PASSWORD en las variables de entorno." });
@@ -422,7 +403,7 @@ app.post("/api/admin/login", (req, res) => {
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
     return res.status(401).json({ error: "Contraseña incorrecta." });
   }
-  res.setHeader("Set-Cookie", makeCookie("admin"));
+  res.setHeader("Set-Cookie", makeCookie());
   res.json({ ok: true });
 });
 
@@ -437,7 +418,8 @@ app.post("/api/admin/products", requireAdmin, (req, res, next) => {
   console.log(`[Subida ${req.traceId}] autenticación correcta; iniciando recepción multipart.`);
   upload.fields([
     { name: "project", maxCount: 1 },
-    { name: "cover", maxCount: 1 }
+    { name: "cover", maxCount: 1 },
+    { name: "assets", maxCount: 20 }
   ])(req, res, error => {
     if (error) {
       console.error(`[Subida ${req.traceId}] error de Multer:`, error.stack || error);
@@ -459,6 +441,8 @@ app.post("/api/admin/products", requireAdmin, (req, res, next) => {
   const description = cleanText(req.body.description, 500);
   const category = ["free", "premium", "custom"].includes(req.body.category) ? req.body.category : "free";
   const price = cleanText(req.body.price, 30);
+  const assets = req.files?.assets || [];
+  res.on("close", () => [projectFile, coverFile, ...assets].forEach(f => f && fs.rm(f.path, { force: true }, () => {})));
   if (!title) return res.status(400).json({ error: "Escribe el nombre del producto." });
   if (category !== "custom" && !projectFile) return res.status(400).json({ error: "Para proyectos gratuitos o premium, selecciona un archivo .html o .zip." });
 
@@ -470,7 +454,8 @@ app.post("/api/admin/products", requireAdmin, (req, res, next) => {
     if (projectFile) {
       fs.mkdirSync(destination, { recursive: true });
     const original = projectFile.originalname.toLowerCase();
-    if (original.endsWith(".html") || original.endsWith(".htm")) {
+    const start = fs.readFileSync(projectFile.path).subarray(0, 600).toString("utf8");
+    if (/\.html?$/.test(original) || /^\uFEFF?\s*(<!--[\s\S]*?-->\s*)*<(!doctype html|html)/i.test(start)) {
       fs.copyFileSync(projectFile.path, path.join(destination, "index.html"));
       console.log(`[Subida ${req.traceId}] HTML guardado en almacenamiento local (${projectFile.size} bytes).`);
     } else if (original.endsWith(".zip")) {
@@ -486,7 +471,16 @@ app.post("/api/admin/products", requireAdmin, (req, res, next) => {
           if (total > 80 * 1024 * 1024) throw new Error("El proyecto descomprimido supera 80 MB.");
         }
       }
-      zip.extractAllTo(destination, true);
+      let real = 0;
+      for (const entry of entries) {
+        if (entry.isDirectory) continue;
+        const target = path.resolve(destination, entry.entryName.replace(/\\/g, "/"));
+        if (!target.startsWith(destination + path.sep)) throw new Error("El ZIP contiene una ruta no permitida.");
+        const data = entry.getData();
+        if ((real += data.length) > 80 * 1024 * 1024) throw new Error("El proyecto descomprimido supera 80 MB.");
+        fs.mkdirSync(path.dirname(target), { recursive: true });
+        fs.writeFileSync(target, data);
+      }
       console.log(`[Subida ${req.traceId}] ZIP extraído; ${entries.length} entradas.`);
       const indexPath = findIndex(destination);
       if (!indexPath) throw new Error("El ZIP debe incluir un archivo index.html en la raíz o dentro de una carpeta.");
@@ -503,6 +497,20 @@ app.post("/api/admin/products", requireAdmin, (req, res, next) => {
     }
 
     if (projectFile && !fs.existsSync(path.join(destination, "index.html"))) throw new Error("No se encontró index.html.");
+    }
+    const warnings = [];
+    if (projectFile) {
+      for (const f of assets) {
+        const name = path.basename(Buffer.from(f.originalname, "latin1").toString("utf8"));
+        if (name.startsWith(".") || name.toLowerCase() === "index.html") continue;
+        fs.copyFileSync(f.path, path.join(destination, name));
+      }
+      const html = fs.readFileSync(path.join(destination, "index.html"), "utf8");
+      for (const [, ref] of html.matchAll(/(?:\bsrc\s*=\s*|new Audio\(\s*)["']([^"'<>]{1,200}\.(?:mp3|m4a|ogg|wav|aac|mp4|webm|png|jpe?g|gif|webp))["']/gi)) {
+        if (/^(https?:|data:|blob:|\/\/)/i.test(ref)) continue;
+        let local = ref; try { local = decodeURIComponent(ref); } catch {}
+        if (/^(file:|content:)/i.test(ref) || !fs.existsSync(path.resolve(destination, local))) warnings.push(ref.slice(0, 120));
+      }
     }
     let cover = "";
     if (coverFile) {
@@ -530,13 +538,14 @@ app.post("/api/admin/products", requireAdmin, (req, res, next) => {
     res.status(201).json({
       ok: true,
       product: item,
+      warnings: [...new Set(warnings)],
       github: { synced: false, pending: true, reason: "Proyecto recibido. Sincronizando copia en GitHub en segundo plano." }
     });
     console.log(`[Subida ${req.traceId}] respuesta 201 enviada al navegador.`);
     setImmediate(async () => {
       try {
         console.log(`[GitHub ${req.traceId}] comienza sincronización en segundo plano.`);
-        const result = await syncStorageToGitHub();
+        const result = await backup.sync();
         if (result.synced) console.log(`[GitHub ${req.traceId}] proyecto ${id} sincronizado correctamente.`);
         else console.warn(`[GitHub ${req.traceId}] proyecto ${id}: ${result.reason || "sin sincronización"}`);
       } catch (error) {
@@ -570,7 +579,7 @@ app.patch("/api/admin/products/:id", requireAdmin, async (req, res) => {
   if (req.body.description !== undefined) item.description = cleanText(req.body.description, 500);
   if (req.body.price !== undefined) item.price = cleanText(req.body.price, 30);
   writeCatalog(catalog);
-  const github=await syncStorageToGitHub().catch(error=>({synced:false,reason:error.message}));
+  const github=await backup.sync().catch(error=>({synced:false,reason:error.message}));
   res.json({ ok: true, product: item, github });
 });
 
@@ -579,6 +588,7 @@ app.delete("/api/admin/products/:id", requireAdmin, async (req, res) => {
   const item = catalog.find(p => p.id === req.params.id);
   if (!item) return res.status(404).json({ error: "Producto no encontrado." });
   writeCatalog(catalog.filter(p => p.id !== item.id));
+  const removed = [`projects/${item.id}/`, ...(item.cover ? [`covers/${path.basename(item.cover)}`] : [])];
   fs.rmSync(path.join(PROJECTS, item.id), { recursive: true, force: true });
   if (item.cover) {
     const coverPath = path.join(ROOT, "public", item.cover.replace(/^\//, ""));
@@ -586,29 +596,29 @@ app.delete("/api/admin/products/:id", requireAdmin, async (req, res) => {
     const storedCover = path.join(COVERS, path.basename(item.cover));
     try { fs.unlinkSync(storedCover); } catch {}
   }
-  const github=await syncStorageToGitHub().catch(error=>({synced:false,reason:error.message}));
+  const github=await backup.sync(removed).catch(error=>({synced:false,reason:error.message}));
   res.json({ ok: true, github });
 });
 
+app.get("/api/admin/status",requireAdmin,(req,res)=>res.json(backup.status));
 app.get("/api/bots",(req,res)=>res.json(readBots()));
 app.get("/api/admin/bots",requireAdmin,(req,res)=>res.json(readBots()));
 app.post("/api/admin/bots",requireAdmin,upload.none(),async(req,res)=>{
   const name=cleanText(req.body.name,60);if(!name)return res.status(400).json({error:"Escribe el nombre del bot."});
   const bot={id:`${safeId(name)}-${crypto.randomBytes(3).toString("hex")}`,name,description:cleanText(req.body.description,350),status:cleanText(req.body.status,35)||"DISPONIBLE",url:String(req.body.url||"").trim().slice(0,300)};
   if(bot.url&&!/^https:\/\//i.test(bot.url))return res.status(400).json({error:"El enlace debe comenzar con https://"});
-  const bots=readBots();bots.push(bot);writeBots(bots);const github=await syncStorageToGitHub().catch(error=>({synced:false,reason:error.message}));res.json({ok:true,bot,github});
+  const bots=readBots();bots.push(bot);writeBots(bots);const github=await backup.sync().catch(error=>({synced:false,reason:error.message}));res.json({ok:true,bot,github});
 });
-app.delete("/api/admin/bots/:id",requireAdmin,async(req,res)=>{const bots=readBots();const next=bots.filter(b=>b.id!==req.params.id);if(next.length===bots.length)return res.status(404).json({error:"Bot no encontrado."});writeBots(next);const github=await syncStorageToGitHub().catch(error=>({synced:false,reason:error.message}));res.json({ok:true,github});});
+app.delete("/api/admin/bots/:id",requireAdmin,async(req,res)=>{const bots=readBots();const next=bots.filter(b=>b.id!==req.params.id);if(next.length===bots.length)return res.status(404).json({error:"Bot no encontrado."});writeBots(next);const github=await backup.sync().catch(error=>({synced:false,reason:error.message}));res.json({ok:true,github});});
 
-app.use("/media/covers", express.static(COVERS));
-app.use("/demos", express.static(PROJECTS, {
-  setHeaders(res) {
-    res.setHeader("X-Content-Type-Options", "nosniff");
-    res.setHeader("Cache-Control", "public, max-age=300");
-  }
-}));
+app.use("/media/covers", express.static(COVERS), (req, res) => res.sendStatus(404));
+app.use("/demos", demo(express, PROJECTS, (id, req) => isAdmin(req) || readCatalog().find(p => p.id === id)?.published !== false));
 
 app.get("/health", (req, res) => res.json({ ok: true }));
 app.use((req, res) => res.sendFile(path.join(ROOT, "public", "index.html")));
 
-app.listen(PORT, () => console.log(`ALBERT DEV CODE activo en puerto ${PORT}`));
+function seed() {
+  if (!fs.existsSync(BOTS)) fs.writeFileSync(BOTS, "[]");
+  if (!fs.existsSync(CATALOG)) writeCatalog(SEED);
+}
+backup.restore().then(() => { seed(); app.listen(PORT, () => console.log(`ALBERT DEV CODE activo en puerto ${PORT}`)); });
