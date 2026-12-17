@@ -1,5 +1,16 @@
 [
   {
+    "id": "carta-de-aniversario-un-mensaje-de-amor-ece482",
+    "title": "CARTA DE ANIVERSARIO UN MENSAJE DE AMOR",
+    "description": "Convierte una fecha especial en un recuerdo inolvidable con esta hermosa carta digital interactiva. ❤️",
+    "category": "custom",
+    "price": "S/ 7",
+    "cover": "/media/covers/carta-de-aniversario-un-mensaje-de-amor-ece482.png",
+    "demo": "/demos/carta-de-aniversario-un-mensaje-de-amor-ece482/index.html",
+    "published": true,
+    "createdAt": "2026-12-17T00:31:52.764Z"
+  },
+  {
     "id": "carta-stitch-demo",
     "title": "Carta Romántica de Ejemplo",
     "description": "Una carta interactiva de muestra con detalles y animaciones suaves.",
