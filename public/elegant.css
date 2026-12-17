@@ -1,0 +1,32 @@
+/* Tema "Noche violeta": ciruela profundo, violeta de la marca y champán */
+:root{--bg:#0d0716;--surf:#170e26;--line:#3a2756;--vio:#9d4bff;--gold:#e7c98a;--txt:#f6f1fc;--soft:#beb0d0}
+body{background:var(--bg);color:var(--txt)}
+body::before{content:"";position:fixed;inset:-30%;z-index:-1;pointer-events:none;background:radial-gradient(circle at 30% 30%,#6d1fd04d,transparent 32%),radial-gradient(circle at 72% 45%,#b4329a2b,transparent 30%),radial-gradient(circle at 50% 80%,#3b2bb03d,transparent 34%);animation:aurora 18s ease-in-out infinite alternate}
+@keyframes aurora{to{transform:translate3d(6%,-4%,0) rotate(8deg)}}
+.topbar{background:#0d0716d9;border-color:var(--line)}
+.redesign-hero h1,.section-title h2,.bots-view h2,.contact-heading h2,#modalTitle{font-family:"Cormorant Garamond",serif!important;letter-spacing:-.5px;white-space:normal}
+.redesign-hero h1 em,.section-title h2 em,.bots-view h2 em,.contact-heading h2 em{color:transparent;text-shadow:none;background:linear-gradient(100deg,var(--gold),#fff3d4,#c58bff,var(--gold));background-size:300%;-webkit-background-clip:text;background-clip:text;animation:shine 8s linear infinite}
+@keyframes shine{to{background-position:300%}}
+.eyebrow,.redesign-hero .welcome,.catalog-panel-heading .eyebrow,.product-category,.price,.bot-status,.contact-icon{color:var(--gold)}
+.btn-primary,.hero-actions .btn-primary,.mini-btn.primary,.catalog-tab.active,.shirley-chat-launch,.product-badge{background:linear-gradient(115deg,#6f22d6,#a855f7)!important;border-color:#e7c98a80!important;color:#fff!important}
+.btn-glass,.mini-btn,.social-quick a,.contact-social a,.searchbox,.idea-form input,.idea-form textarea{background:#140c22!important;border-color:var(--line)!important;color:var(--txt)}
+.catalog-tabs,.catalog-panel-shell,.contact-card,.idea-form,.bot-show-card,.bots-custom-note{background:#170e26cc;border-color:var(--line)}
+.catalog-tab>span,.bot-symbol{background:#2a1a42;color:var(--gold)}
+.product-view,.bots-view,.contact-view{background:none}
+.catalog-track{align-items:flex-start}.catalog-view:not(.is-current){height:0;overflow:hidden;padding-block:0}
+.product-card{position:relative;border-color:var(--line);background:var(--surf);transition:transform .25s,border-color .25s,box-shadow .25s}
+.product-card:hover{transform:translateY(-5px);border-color:var(--gold);box-shadow:0 20px 45px #7d2be04d}
+.product-card::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(220px circle at var(--x,-300px) var(--y,-300px),#c58bff2e,transparent 70%)}
+.product-info p,.bot-show-card p,.contact-card p,.idea-form>p,.catalog-panel-heading p,.section-title p{color:var(--soft)}
+/* Visor de demos */
+.modal{padding:0!important;background:#07030df2!important}
+.modal .modal-panel{width:100vw!important;max-width:none!important;height:100dvh!important;max-height:none!important;margin:0!important;border:0!important;border-radius:0!important;display:flex;flex-direction:column;background:var(--bg)!important}
+.modal .modal-head,.modal .modal-foot{flex:none;padding:10px 14px;border-color:var(--line);gap:10px}
+.modal .preview-tools{display:flex;gap:6px}
+.modal .preview-tools button{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--surf);color:var(--txt);cursor:pointer}
+.modal .preview-tools button.active{border-color:var(--gold);color:var(--gold)}
+.modal .preview-stage{flex:1;min-height:0;height:auto!important;display:flex;align-items:center;justify-content:center;padding:0!important;background:radial-gradient(circle,#2a1647,#0a0512)}
+.modal .preview-stage iframe{width:100%!important;height:100%!important;border:0;background:#fff;transition:all .35s}
+@media(min-width:761px){.modal .preview-stage.mobile iframe{width:390px!important;height:min(800px,96%)!important;border:9px solid #05030a;border-radius:38px;box-shadow:0 0 0 1px var(--line),0 30px 80px #7d2be066}}
+@media(max-width:760px){#desktopView,#mobileView{display:none}}
+@media(prefers-reduced-motion:reduce){body::before,h1 em,h2 em{animation:none!important}}

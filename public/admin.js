@@ -15,7 +15,25 @@ async function api(url, options={}) {
   if (!res.ok) throw new Error(data.error || `El servidor respondió con el estado ${res.status}.`);
   return data;
 }
-function showDashboard() { loginCard.hidden = true; dashboard.hidden = false; refreshList(); }
+function showDashboard() { loginCard.hidden = true; dashboard.hidden = false; refreshList(); refreshStatus(); }
+// Lee los archivos antes de enviarlos: evita el fallo de Android con archivos de Drive o WhatsApp.
+async function readForm(source) {
+  const out = new FormData();
+  for (const [key, value] of new FormData(source)) {
+    if (!(value instanceof File)) { out.append(key, value); continue; }
+    if (!value.name) continue;
+    let bytes; try { bytes = await value.arrayBuffer(); } catch { throw new Error(`El teléfono no dejó leer "${value.name}". Cópialo a Descargas y elígelo desde ahí.`); }
+    out.append(key, new Blob([bytes], { type: value.type }), value.name);
+  }
+  return out;
+}
+async function refreshStatus() {
+  const box = document.getElementById("backupStatus");
+  try {
+    const s = await api("/api/admin/status");
+    box.textContent = !s.configured ? "⚠️ Respaldo GitHub sin configurar: al reiniciar se puede perder lo subido." : s.error ? `⚠️ Respaldo con error: ${s.error}` : `✓ Respaldo GitHub activo${s.lastSync ? " · última copia " + new Date(s.lastSync).toLocaleString("es-PE") : ""}`;
+  } catch (error) { box.textContent = error.message; }
+}
 const categorySelect = form.querySelector('[name="category"]');
 const projectFile = document.getElementById("projectFile");
 function updateProjectRequirement() {
@@ -62,9 +80,10 @@ form.addEventListener("submit", async e => {
   try {
     const selectedProject = projectFile.files?.[0];
     console.info("[ALBERT DEV CODE] Publicando producto", { category: categorySelect.value, htmlName: selectedProject?.name || null, htmlBytes: selectedProject?.size || 0 });
-    const data = await api("/api/admin/products", {method:"POST",body:new FormData(form)});
+    const data = await api("/api/admin/products", {method:"POST",body: await readForm(form)});
     form.reset(); updateProjectRequirement(); formMessage.textContent = `Publicado: ${data.product.title}. ${data.github?.synced ? "Copia guardada en GitHub ✓" : (data.github?.pending ? "El proyecto se recibió correctamente; la copia de GitHub se está sincronizando en segundo plano." : (data.github?.reason || "Configura GitHub en Render para guardar una copia automática."))}`;
-    await refreshList();
+    if (data.warnings?.length) formMessage.textContent += ` ⚠️ Tu HTML pide archivos que no subiste (no sonarán o no se verán): ${data.warnings.join(", ")}`;
+    await refreshList(); refreshStatus();
   } catch(err) { formMessage.textContent = err.message; }
   finally { btn.disabled = false; btn.textContent = "Publicar en el catálogo ↗"; }
 });

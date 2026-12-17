@@ -6,8 +6,8 @@
 <meta name="description" content="ALBERT DEV CODE — HTML interactivos, diseños exclusivos y bots de WhatsApp.">
 <title>ALBERT DEV CODE — Digital Experience & Creative Technology</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles.css">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/elegant.css">
 </head>
 <body>
 <header class="topbar">
@@ -42,7 +42,7 @@
 <button class="catalog-tab" data-view="4" aria-pressed="false"><span>✉</span><b>Contacto</b></button>
 </div>
 <div class="catalog-panel-shell" id="catalogViewport"><div class="catalog-track" id="catalogTrack">
-<section class="catalog-view product-view" aria-label="Catálogo de proyectos"><div class="catalog-panel-heading"><div><span class="eyebrow" id="catalogEyebrow">COLECCIÓN GRATUITA</span><h3 id="catalogHeading">Proyectos gratuitos</h3><p id="catalogDescription">Explora las creaciones que puedes obtener sin costo.</p></div><label class="searchbox"><span>⌕</span><input id="searchInput" placeholder="Buscar proyecto..." aria-label="Buscar proyectos"></label></div>
+<section class="catalog-view product-view is-current" aria-label="Catálogo de proyectos"><div class="catalog-panel-heading"><div><span class="eyebrow" id="catalogEyebrow">COLECCIÓN GRATUITA</span><h3 id="catalogHeading">Proyectos gratuitos</h3><p id="catalogDescription">Explora las creaciones que puedes obtener sin costo.</p></div><label class="searchbox"><span>⌕</span><input id="searchInput" placeholder="Buscar proyecto..." aria-label="Buscar proyectos"></label></div>
 <div class="product-grid" id="productGrid"><div class="loading-card">Preparando el catálogo...</div></div>
 <div class="empty-state" id="emptyState" hidden><span>✧</span><h3>Aún no hay proyectos aquí</h3><p>Estamos preparando nuevas creaciones. Vuelve pronto.</p></div></section>
 <section class="catalog-view bots-view" id="bots" aria-label="Bots"><div class="wrap">
@@ -50,7 +50,7 @@
   <p class="bots-intro">Conoce nuestros asistentes y descubre cómo podemos crear uno para tu comunidad o negocio.</p>
   <div class="bots-grid" id="botsGrid">
     <article class="bot-show-card"><img src="/assets/shirley-mascot.png" alt="SHIRLEY AI"><div><span class="bot-status">DISPONIBLE · WEB Y WHATSAPP</span><h3>SHIRLEY AI</h3><p>Asistente de ALBERT DEV CODE. Responde consultas, orienta sobre el catálogo y ofrece herramientas inteligentes.</p>
-      <details class="bot-more"><summary>Conocer funciones <span>＋</span></summary><div class="bot-more-content"><p>IA conversacional, contexto de conversación, orientación sobre proyectos, herramientas para redes sociales y funciones de administración para grupos de WhatsApp.</p><button type="button" class="bot-chat-trigger" onclick="document.getElementById('shirleyChatLaunch').click()">Hablar con Shirley ↗</button></div></details>
+      <details class="bot-more"><summary>Conocer funciones <span>＋</span></summary><div class="bot-more-content"><p>IA conversacional, contexto de conversación, orientación sobre proyectos, herramientas para redes sociales y funciones de administración para grupos de WhatsApp.</p><button type="button" class="bot-chat-trigger">Hablar con Shirley ↗</button></div></details>
     </div></article>
     <article class="bot-show-card bot-coming"><div class="bot-symbol">✦</div><div><span class="bot-status">PRÓXIMAMENTE</span><h3>CRISS AI</h3><p>Un nuevo asistente en desarrollo. Pronto publicaremos su presentación y las funciones que tendrá.</p></div></article>
   </div>
@@ -73,7 +73,7 @@
 </div></div></section>
 </main>
 <footer class="footer wrap"><a class="brand" href="#"><img src="/assets/logo-a.svg" alt="" class="brand-logo"><span><strong>ALBERT <b>DEV CODE</b></strong><small>Digital Experience & Creative Technology</small></span></a><span>© <span id="year"></span> ALBERT DEV CODE. Todos los derechos reservados.</span><a href="/admin.html">Acceso administrativo ↗</a></footer>
-<div class="modal" id="previewModal" aria-hidden="true"><div class="modal-panel"><div class="modal-head"><div><span class="eyebrow">DEMOSTRACIÓN EN VIVO</span><h3 id="modalTitle">Vista previa</h3></div><div class="preview-tools"><button id="desktopView" class="device active">▰</button><button id="mobileView" class="device">▯</button><button class="close-modal" id="closeModal">×</button></div></div><div class="preview-stage"><iframe id="previewFrame" title="Demostración interactiva" sandbox="allow-scripts allow-forms allow-popups allow-same-origin" allow="autoplay; fullscreen" loading="eager"></iframe></div><div class="modal-foot"><span>Estás probando el proyecto HTML original.</span><a id="previewContact" href="#" target="_blank" rel="noopener">Consultar por WhatsApp ↗</a></div></div></div>
+<div class="modal" id="previewModal" aria-hidden="true"><div class="modal-panel"><div class="modal-head"><div><span class="eyebrow">DEMOSTRACIÓN EN VIVO</span><h3 id="modalTitle">Vista previa</h3></div><div class="preview-tools"><button id="desktopView" class="device active">▰</button><button id="mobileView" class="device">▯</button><button class="device" id="reloadDemo" title="Reiniciar" aria-label="Reiniciar demo">↻</button><button class="device" id="fullDemo" title="Pantalla completa" aria-label="Pantalla completa">⛶</button><button class="close-modal" id="closeModal">×</button></div></div><div class="preview-stage"><iframe id="previewFrame" title="Demostración interactiva" sandbox="allow-scripts allow-forms allow-popups allow-modals allow-popups-to-escape-sandbox" allow="autoplay *; fullscreen *" loading="eager"></iframe></div><div class="modal-foot"><span>Estás probando el proyecto HTML original.</span><a id="previewContact" href="#" target="_blank" rel="noopener">Consultar por WhatsApp ↗</a></div></div></div>
 <button class="shirley-chat-launch" id="shirleyChatLaunch" aria-label="Abrir chat con Shirley AI" title="Arrastra para mover este botón"><img src="/assets/shirley-mascot.png" alt=""><span>Hablar con Shirley</span></button><section class="shirley-chat" id="shirleyChat" aria-label="Chat con SHIRLEY AI" hidden><header class="shirley-chat-head"><img src="/assets/shirley-mascot.png" alt=""><div><strong>SHIRLEY AI</strong><small>Asistente de ALBERT DEV CODE</small></div><button id="shirleyChatClose" aria-label="Cerrar chat">×</button></header><div class="shirley-chat-messages" id="shirleyChatMessages">
 <div class="assistant-welcome-card">
   <div class="assistant-profile"><img src="/assets/shirley-mascot.png" alt="SHIRLEY AI"><div><strong>Conoce a Shirley</strong><small>Asistente con inteligencia artificial · En línea</small></div></div>

@@ -134,7 +134,6 @@ grid.addEventListener("click", e => {
   const product = products.find(p => p.id === btn.dataset.preview); if (!product) return;
   document.getElementById("modalTitle").textContent = product.title;
   frame.src = "about:blank";
-  frame.setAttribute("allow", "autoplay; fullscreen");
   requestAnimationFrame(() => { frame.src = product.demo; });
   const link = waLink(product);
   const contact = document.getElementById("previewContact");
@@ -148,6 +147,10 @@ function closePreview() {
   document.getElementById("desktopView").classList.add("active");
   document.getElementById("mobileView").classList.remove("active");
 }
+document.getElementById("reloadDemo").addEventListener("click", () => { frame.src = frame.src; });
+document.getElementById("fullDemo").addEventListener("click", () => document.querySelector(".preview-stage").requestFullscreen?.());
+document.querySelector(".bot-chat-trigger")?.addEventListener("click", () => document.getElementById("shirleyChatLaunch").click());
+grid.addEventListener("pointermove", e => { const card = e.target.closest(".product-card"); if (!card) return; const r = card.getBoundingClientRect(); card.style.setProperty("--x", `${e.clientX - r.left}px`); card.style.setProperty("--y", `${e.clientY - r.top}px`); });
 document.getElementById("closeModal").addEventListener("click", closePreview);
 modal.addEventListener("click", e => { if (e.target === modal) closePreview(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") closePreview(); });
